@@ -1,6 +1,6 @@
 // Pantalla principal: cerca, filtres (ciutat i GOLD), ordenació i llista.
 import { totsPunts, getFoto } from '../db.js';
-import { h, insigniaGold, pla, ambComa } from '../util/dom.js';
+import { h, insigniaGold, formatCarregadors, pla } from '../util/dom.js';
 import { activarLliscar } from '../util/lliscar.js';
 import { llegirPosicio, posicioGuardada, permisConcedit, distancia, formatDistancia } from '../util/geo.js';
 
@@ -146,7 +146,7 @@ function fila({ p, d }) {
   const mini = primera
     ? h('img', { alt: '', 'data-foto': primera, src: urls.get(primera) })
     : h('span', { class: 'mini-buida' }, '⚡');
-  const detalls = [...p.connectors, p.potenciaKw ? `${ambComa(p.potenciaKw)} kW` : null].filter(Boolean).join(' · ');
+  const detalls = [...p.connectors, formatCarregadors(p.carregadors, true)].filter(Boolean).join(' · ');
   return h('li', { class: 'fila-lliscant' },
     h('a', { href: `#/carrega/${p.id}`, class: 'accio-registrar', tabindex: '-1' }, '⚡ Registrar'),
     h('a', { href: `#/punt/${p.id}`, class: 'fila' },

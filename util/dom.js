@@ -102,3 +102,12 @@ export function preuAmbUnitat(text) {
 
 // Insígnia GOLD: punt espectacular (es marca a mà)
 export const insigniaGold = () => h('span', { class: 'gold', title: 'Punt espectacular' }, 'GOLD');
+
+// Carregadors, del més potent al menys: «2 × 60 kW · 3 × 7 kW».
+// Compacte (llista i mapa): «2×60 + 3×7 kW»; si només n'hi ha un, «60 kW».
+export function formatCarregadors(llista = [], compacte = false) {
+  const ord = [...llista].sort((a, b) => b.kw - a.kw);
+  if (!ord.length) return '';
+  if (!compacte) return ord.map((r) => `${r.quantitat} × ${ambComa(r.kw)} kW`).join(' · ');
+  return `${ord.map((r) => `${r.quantitat > 1 ? `${r.quantitat}×` : ''}${ambComa(r.kw)}`).join(' + ')} kW`;
+}

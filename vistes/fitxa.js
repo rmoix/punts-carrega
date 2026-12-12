@@ -1,6 +1,6 @@
 // Detall d'un punt: fotos, càrregues i dades.
 import { getPunt, fotosDePunt, carreguesDePunt, ESTATS } from '../db.js';
-import { h, insigniaGold, peu, botoTornar, noTrobat, dada, dataLlegible, dataHora, ambComa } from '../util/dom.js';
+import { h, insigniaGold, formatCarregadors, peu, botoTornar, noTrobat, dada, dataLlegible, dataHora } from '../util/dom.js';
 import { posicioGuardada, distancia, formatDistancia } from '../util/geo.js';
 import { formatDurada, formatKwh, formatKw, formatEuros, derivades } from '../util/carregues.js';
 
@@ -38,7 +38,7 @@ export async function render({ id }) {
 
       h('dl', { class: 'blocs' },
         dada('Connectors', p.connectors.length ? h('span', { class: 'xips' }, p.connectors.map((c) => h('span', { class: 'xip xip-estatic' }, c))) : null),
-        dada('Potència teòrica', p.potenciaKw ? `${ambComa(p.potenciaKw)} kW` : null),
+        dada('Potència teòrica', formatCarregadors(p.carregadors)),
         dada('Operador', p.operador),
         dada('Preu', p.preu),
         dada('Coordenades', `${coords}${p.precisio != null ? ` · ±${p.precisio} m` : ''}`),

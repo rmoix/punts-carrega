@@ -216,3 +216,12 @@ button:disabled { opacity: .4; }
 .text-ocr { margin: 8px 0 0; padding: 10px; border-radius: 8px; background: var(--sup-2); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 input.auto { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--fons)); }
 .carrega-mini { flex: none; width: 48px; height: 64px; object-fit: cover; object-position: top; border: 1px solid var(--vora); border-radius: 8px; background: #fff; }
+
+/* Carregadors del formulari: «[−] 3 [+] × 7 kW [✕]» */
+.carregadors { display: grid; gap: 8px; }
+.carregadors:empty { display: none; }
+.carregador { display: flex; align-items: center; gap: 8px; }
+.carregador .boto-petit { min-width: 40px; padding: 0; }
+.carregador-n { min-width: 22px; text-align: center; font-size: 18px; font-weight: 700; }
+.carregador input { width: 72px; flex: none; text-align: right; }
+.carregador-treure { margin-left: auto; color: var(--perill); }

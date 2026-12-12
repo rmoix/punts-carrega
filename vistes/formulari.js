@@ -1,6 +1,9 @@
 // Nou punt (#/nou) i edició (#/editar/:id).
 import { getPunt, fotosDePunt, totsPunts, desarPunt, esborrarPunt, normalitzar, CONNECTORS, ESTATS } from '../db.js';
 import { h, avis, titol, noTrobat, araHora, numero, ambComa, tornar, preuAmbUnitat, UNITAT_PREU } from '../util/dom.js';
+
+// Potències habituals: un toc afegeix un carregador (o en suma un si ja n'hi ha d'aquella potència)
+const POTENCIES = [7, 11, 22, 50, 60, 100, 150, 300];
 import { llegirPosicio, coordsValides, arrodonir } from '../util/geo.js';
 import { reduir, ferMini, aDataURL, deDataURL } from '../util/fotos.js';
 
@@ -147,6 +150,40 @@ export async function render({ id }) {
     },
   }, nom)));
 
+  // 4b. Carregadors: files «[−] 3 [+] × 7 kW [✕]»
+  const llistaCarregadors = h('div', { class: 'carregadors' });
+  function pintarCarregadors() {
+    llistaCarregadors.replaceChildren(...c.carregadors.map((r, i) => {
+      const n = h('span', { class: 'carregador-n', 'aria-label': 'Nombre de carregadors' }, r.quantitat);
+      const canviar = (d) => { r.quantitat = Math.max(1, r.quantitat + d); n.textContent = r.quantitat; desarEsborrany(); };
+      return h('div', { class: 'carregador' },
+        h('button', { class: 'boto boto-petit', 'aria-label': 'Un carregador menys', onclick: () => canviar(-1) }, '−'),
+        n,
+        h('button', { class: 'boto boto-petit', 'aria-label': 'Un carregador més', onclick: () => canviar(1) }, '+'),
+        h('span', { class: 'suau' }, '×'),
+        h('input', {
+          type: 'text', inputmode: 'decimal', value: r.kw, 'aria-label': 'Potència de cada carregador (kW)',
+          oninput: (e) => { r.kw = e.target.value; desarEsborrany(); },
+        }),
+        h('span', {}, 'kW'),
+        h('button', {
+          class: 'boto boto-petit carregador-treure', 'aria-label': 'Treure',
+          onclick: () => { c.carregadors.splice(i, 1); pintarCarregadors(); desarEsborrany(); },
+        }, '✕'));
+    }));
+  }
+  function afegirCarregador(kw) {
+    const existent = kw != null && c.carregadors.find((r) => numero(r.kw) === kw);
+    if (existent) existent.quantitat += 1;
+    else c.carregadors.push({ quantitat: 1, kw: kw != null ? ambComa(kw) : '' });
+    pintarCarregadors();
+    desarEsborrany();
+    if (kw == null) llistaCarregadors.querySelector('.carregador:last-child input')?.focus();
+  }
+  const xipsPotencia = h('div', { class: 'xips' },
+    POTENCIES.map((kw) => h('button', { class: 'xip', onclick: () => afegirCarregador(kw) }, `＋ ${kw} kW`)),
+    h('button', { class: 'xip', onclick: () => afegirCarregador(null) }, '＋ Altra'));
+
   // 5. Estat (una sola opció marcada), valoració (estrelles) i GOLD
   const botonsEstat = Object.entries(ESTATS).map(([valor, text]) => h('button', {
     'aria-pressed': String(c.estat === valor), 'data-valor': valor,
@@ -188,6 +225,9 @@ export async function render({ id }) {
       const lon = numero(c.lon);
       if (!coordsValides(lat, lon)) throw new Error(ubiAvis.textContent || 'No s\'ha pogut llegir la ubicació. Activa la localització i torna-ho a provar.');
       const ara = new Date().toISOString();
+      const carregadors = c.carregadors
+        .map((r) => ({ quantitat: r.quantitat, kw: numero(r.kw) }))
+        .filter((r) => r.kw > 0);
       const punt = {
         ...meu.original,
         id: meu.id,
@@ -196,7 +236,8 @@ export async function render({ id }) {
         lon: arrodonir(lon),
         precisio: c.precisio,
         connectors: CONNECTORS.filter((x) => c.connectors.includes(x)),
-        potenciaKw: numero(c.potenciaKw),
+        carregadors,
+        potenciaKw: carregadors.length ? Math.max(...carregadors.map((r) => r.kw)) : null, // la més alta, per compatibilitat
         estat: c.estat,
         valoracio: c.valoracio,
         gold: !!c.gold,
@@ -256,7 +297,7 @@ export async function render({ id }) {
       h('section', { class: 'targeta' },
         camp('Nom', campText('nom', { autocomplete: 'off', enterkeyhint: 'done' })),
         grup('Connectors', xips),
-        camp('Potència teòrica (kW)', campText('potenciaKw', { inputmode: 'decimal' }))),
+        grup('Potència teòrica', llistaCarregadors, xipsPotencia)),
       id ? h('section', { class: 'targeta' }, h('h2', {}, 'Actualitzar localització'), ubiText, ubiAvis, botoLlegir) : null,
       h('section', { class: 'targeta' },
         grup('Estat', h('div', { class: 'segment segment-estat', role: 'group', 'aria-label': 'Estat' }, botonsEstat)),
@@ -271,6 +312,7 @@ export async function render({ id }) {
   pintarUbi();
   pintarFotos();
   pintarEstrelles();
+  pintarCarregadors();
   // En un punt nou es demana la ubicació de seguida (si l'esborrany no en tenia).
   if (!id && !coordsValides(numero(c.lat), numero(c.lon))) llegirUbi({ maxEdat: 30000 });
   return form;
@@ -291,7 +333,7 @@ function campsInicials(p) {
     lat: p ? String(p.lat) : '',
     lon: p ? String(p.lon) : '',
     connectors: [...q.connectors],
-    potenciaKw: q.potenciaKw != null ? ambComa(q.potenciaKw) : '',
+    carregadors: q.carregadors.map((r) => ({ quantitat: r.quantitat, kw: ambComa(r.kw) })),
     preu: q.preu.replace(/\s*€\/kWh$/, ''),
   };
 }

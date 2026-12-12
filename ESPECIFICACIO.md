@@ -119,7 +119,10 @@ Base de dades IndexedDB `punts-carrega`, **versió 2**, amb tres magatzems (`car
   adreca: "",               // text lliure, opcional
   operador: "Zunder",       // text lliure, opcional (amb suggeriments dels ja usats)
   connectors: ["CCS2", "TYPE 2"],    // vegeu la llista tancada a sota
-  potenciaKw: 150,          // número o null
+  carregadors: [            // potència teòrica: quants carregadors n'hi ha de cada potència (v11)
+    { quantitat: 2, kw: 60 }, { quantitat: 3, kw: 7 }
+  ],                        // els punts antics amb només `potenciaKw` el reben com a 1 carregador
+  potenciaKw: 60,           // la potència més alta dels carregadors (o null); es manté per compatibilitat
   preu: "0,28 €/kWh",       // es teclegen només els números; si és un número, s'hi afegeix « €/kWh»
   acces: "public",          // "public" | "clients" | "privat"
   estat: "funciona",        // "funciona" | "no-funciona" | "desconegut" (els «parcial» antics es llegeixen com a «funciona»)
@@ -198,7 +201,7 @@ Una sola columna, pensada per a l'iPhone Air en vertical. S'usa amb el polze: el
 - **Xips de filtre:** «TERRASSA», «SABADELL» i «GOLD». Un punt és d'una ciutat si el centre d'aquesta és el més proper i és a menys de 8 km (es calcula amb les coordenades; els centres són a `CIUTATS` de `vistes/llista.js`). Si es marquen les dues ciutats, surten els punts de qualsevol de les dues. «GOLD» mostra només els punts marcats com a GOLD i es combina amb les ciutats (p. ex. TERRASSA + GOLD = els GOLD de Terrassa).
 - **Ordenació:** «A prop» (per defecte si hi ha ubicació), «Recents» o «Nom».
   - «A prop» demana la ubicació un cop i mostra la distància a cada fila («350 m», «12 km»).
-- Cada fila mostra la miniatura de la foto de portada, el nom, els connectors, la potència, la distància, un punt de color segons l'estat i, a la dreta, la insígnia daurada «GOLD» si ho és.
+- Cada fila mostra la miniatura de la foto de portada, el nom, els connectors, els carregadors en format compacte («2×60 + 3×7 kW»), la distància, un punt de color segons l'estat i, a la dreta, la insígnia daurada «GOLD» si ho és.
 - **Botó flotant «＋»** a baix a la dreta, que obre el formulari nou, i botó **⚙︎** a baix a l'esquerra per als ajustos.
 - Botó **«🗺 Mapa»** a baix al centre.
 - **Lliscar una fila de dreta a esquerra** mostra el botó verd «⚡ Registrar» (com a Mail de l'iOS). Un lliscament llarg (més del 55 % de l'amplada) obre directament el registre de càrrega. Tocar una fila oberta la tanca. Sota la llista, una línia ho explica.
@@ -211,7 +214,7 @@ A dalt no hi ha cap botó: l'iOS desenfoca la franja de sota la barra d'estat i 
 - Carrusel de fotos amb `scroll-snap`, començant per la portada. En tocar una foto s'obre a pantalla completa.
 - Nom i línia de resum: estat (si no és «desconegut»), estrelles amb la insígnia «GOLD» al costat (si ho és) i distància.
 - **Càrregues:** totals del punt (nombre, kWh, €), botó «＋ Registrar» i historial (de la més recent a la més antiga). Cada fila mostra la miniatura de la captura, la data i hora, kWh, €, temps, potència mitjana (o «≈» calculada) i €/kWh. Tocar la fila obre l'edició de la càrrega; tocar la miniatura obre la captura a pantalla completa.
-- Les dades en blocs (connectors, potència teòrica, operador, preu, coordenades, notes). Els camps buits no es mostren.
+- Les dades en blocs (connectors, potència teòrica en format «2 × 60 kW · 3 × 7 kW», operador, preu, coordenades, notes). Els camps buits no es mostren.
 - A baix, «‹ Punts» i «Editar». No hi ha enllaços a aplicacions de mapes.
 - Al peu, la data de creació.
 
@@ -222,7 +225,7 @@ Ordre pensat per omplir-lo ràpid allà mateix:
 3. **Nom** (obligatori; per defecte «Punt AAAA-MM-DD HH:MM» si es deixa buit).
 
 Cap camp té text d'exemple (`placeholder`), ni aquí ni al registre de càrregues. Només el conserva el camp de cerca de la llista, que no és un exemple sinó l'explicació del que cerca.
-4. **Connectors** (xips) i **potència teòrica** (teclat numèric, `inputmode="decimal"`).
+4. **Connectors** (xips) i **potència teòrica**: una fila per a cada tipus de carregador, «[−] 3 [+] × [7] kW [✕]». Els xips de potències habituals (7, 11, 22, 50, 60, 100, 150 i 300 kW) n'afegeixen un d'aquella potència, o en sumen un si ja n'hi ha; «＋ Altra» afegeix una fila buida per escriure-la.
    - **A l'edició, a continuació: bloc «Actualitzar localització»** amb les coordenades desades i el botó «📍 Actualitzar amb la posició actual». Primer demana confirmació per sobreescriure-les, després llegeix el GPS (l'iOS demana permís si cal) i les substitueix. Es desa en tocar «Desar». A l'edició no hi ha el bloc d'ubicació amb camps manuals.
 5. **Estat** (3 botons segmentats: Funciona, No funciona, Desconegut) i **valoració**: 5 estrelles (tornar a tocar la marcada la treu) i, al costat, el botó «GOLD» per marcar un punt espectacular.
 6. Operador, preu (`inputmode="decimal"`, en €/kWh) i notes (`<textarea>` gran; és l'únic camp de notes de l'app).

@@ -67,6 +67,8 @@ export function normalitzar(p) {
   const n = { ...perDefecte(), ...p };
   n.connectors = n.connectors.map((c) => CONNECTORS_ANTICS[c] ?? c);
   if (!ESTATS[n.estat]) n.estat = n.estat === 'parcial' ? 'funciona' : 'desconegut'; // «Parcial» ja no existeix (v6)
+  // Carregadors [{ quantitat, kw }] (v11). Abans només hi havia una potència: passa a ser 1 carregador.
+  if (!Array.isArray(n.carregadors)) n.carregadors = n.potenciaKw ? [{ quantitat: 1, kw: n.potenciaKw }] : [];
   n.gold = n.gold ?? n.medalla === 'or'; // la v6 tenia medalles: la d'or passa a ser GOLD
   return n;
 }

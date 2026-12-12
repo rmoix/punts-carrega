@@ -1,7 +1,7 @@
 // Mapa amb tots els punts (Leaflet + OpenStreetMap). Només funciona amb connexió:
 // la llibreria i les tessel·les es carreguen de la xarxa i només en aquesta pantalla.
 import { totsPunts, ESTATS } from '../db.js';
-import { h, insigniaGold, peu, botoTornar, ambComa } from '../util/dom.js';
+import { h, insigniaGold, formatCarregadors, peu, botoTornar } from '../util/dom.js';
 import { llegirPosicio, posicioGuardada } from '../util/geo.js';
 
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
@@ -86,7 +86,7 @@ export function destroy() {
 }
 
 function popup(p) {
-  const detalls = [...p.connectors, p.potenciaKw ? `${ambComa(p.potenciaKw)} kW` : null].filter(Boolean).join(' · ');
+  const detalls = [...p.connectors, formatCarregadors(p.carregadors, true)].filter(Boolean).join(' · ');
   return h('div', { class: 'mapa-popup' },
     h('strong', {}, p.nom, p.gold ? [' ', insigniaGold()] : null),
     detalls ? h('span', {}, detalls) : null,
