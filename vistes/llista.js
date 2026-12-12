@@ -77,7 +77,7 @@ export async function render() {
   const vista = h('div', { class: 'vista' },
     capcalera(cerca, segment),
     ul, info,
-    h('a', { href: '#/ajustos', class: 'fab-ajustos', 'aria-label': 'Ajustos' }, '⚙︎'),
+    botoAjustos(),
     h('a', { href: '#/mapa', class: 'fab-mapa' }, '🗺 Mapa'),
     h('a', { href: '#/nou', class: 'fab', 'aria-label': 'Nou punt' }, '＋'));
 
@@ -91,6 +91,17 @@ export function destroy() {
   observador = null;
   urls.forEach((u) => URL.revokeObjectURL(u));
   urls = new Map();
+}
+
+// Botó rodó d'ajustos amb un engranatge en SVG (el caràcter ⚙︎ surt petit i canvia segons la font)
+const ENGRANATGE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+  + '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>'
+  + '<circle cx="12" cy="12" r="3"/></svg>';
+
+function botoAjustos() {
+  const a = h('a', { href: '#/ajustos', class: 'fab-ajustos', 'aria-label': 'Ajustos' });
+  a.innerHTML = ENGRANATGE; // text fix del codi, no dades de l'usuari
+  return a;
 }
 
 function capcalera(...extra) {
