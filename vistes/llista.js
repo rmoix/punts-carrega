@@ -20,7 +20,8 @@ export async function render() {
       h('div', { class: 'buit' },
         h('div', { class: 'buit-icona' }, '⚡'),
         h('p', {}, 'Encara no tens cap punt guardat.'),
-        h('a', { href: '#/nou', class: 'boto boto-primari' }, 'Afegeix el primer punt')));
+        h('a', { href: '#/nou', class: 'boto boto-primari' }, 'Afegeix el primer punt'),
+        h('a', { href: '#/ajustos', class: 'boto' }, 'Importar una còpia')));
   }
 
   if (!estat.ordre) estat.ordre = posicioGuardada() || await permisConcedit() ? 'aprop' : 'recents';
@@ -75,7 +76,7 @@ export async function render() {
     }, c)));
 
   const cerca = h('input', {
-    type: 'search', class: 'cerca', placeholder: 'Cerca per nom, operador, adreça…',
+    type: 'search', class: 'cerca', placeholder: 'Cerca per nom, operador, notes…',
     value: estat.cerca, autocomplete: 'off', 'aria-label': 'Cerca',
     oninput: (e) => { estat.cerca = e.target.value; pintar(); },
   });
@@ -83,6 +84,7 @@ export async function render() {
   const vista = h('div', { class: 'vista' },
     capcalera(cerca, xips, segment),
     ul, info,
+    h('a', { href: '#/ajustos', class: 'fab-ajustos', 'aria-label': 'Ajustos' }, '⚙︎'),
     h('a', { href: '#/nou', class: 'fab', 'aria-label': 'Nou punt' }, '＋'));
 
   pintar();
@@ -99,9 +101,7 @@ export function destroy() {
 
 function capcalera(...extra) {
   return h('header', { class: 'cap' },
-    h('div', { class: 'cap-fila' },
-      h('h1', {}, 'Punts de càrrega'),
-      h('a', { href: '#/ajustos', class: 'icona-boto', 'aria-label': 'Ajustos' }, '⚙︎')),
+    h('h1', {}, 'Punts de càrrega'),
     extra);
 }
 

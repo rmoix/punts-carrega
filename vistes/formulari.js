@@ -1,6 +1,6 @@
 // Nou punt (#/nou) i edició (#/editar/:id).
-import { getPunt, fotosDePunt, totsPunts, desarPunt, esborrarPunt, normalitzar, CONNECTORS, ESTATS, ACCESSOS } from '../db.js';
-import { h, avis, barra, noTrobat, avui, araHora, numero, ambComa, tornar } from '../util/dom.js';
+import { getPunt, fotosDePunt, totsPunts, desarPunt, esborrarPunt, normalitzar, CONNECTORS, ESTATS } from '../db.js';
+import { h, avis, titol, noTrobat, araHora, numero, ambComa, tornar, preuAmbUnitat, UNITAT_PREU } from '../util/dom.js';
 import { llegirPosicio, coordsValides, extreureCoordenades, arrodonir } from '../util/geo.js';
 import { reduir, ferMini, aDataURL, deDataURL } from '../util/fotos.js';
 
@@ -48,7 +48,7 @@ export async function render({ id }) {
   const inLat = h('input', { type: 'text', inputmode: 'decimal', value: c.lat, placeholder: 'Latitud', 'aria-label': 'Latitud', oninput: canviCoord('lat') });
   const inLon = h('input', { type: 'text', inputmode: 'decimal', value: c.lon, placeholder: 'Longitud', 'aria-label': 'Longitud', oninput: canviCoord('lon') });
   const inEnllac = h('input', {
-    type: 'text', placeholder: 'o enganxa un enllaç de Mapes', 'aria-label': 'Enllaç de Mapes', autocomplete: 'off',
+    type: 'text', placeholder: 'o enganxa un enllaç de Google Maps', 'aria-label': 'Enllaç de Mapes', autocomplete: 'off',
     oninput: (e) => {
       const r = extreureCoordenades(e.target.value);
       if (!r) return;
@@ -102,7 +102,7 @@ export async function render({ id }) {
       try {
         const r = await reduir(fitxer);
         if (st !== meu) return;
-        const foto = { id: crypto.randomUUID(), ...r, text: '', creat: new Date().toISOString(), nova: true, url: URL.createObjectURL(r.mini) };
+        const foto = { id: crypto.randomUUID(), ...r, creat: new Date().toISOString(), nova: true, url: URL.createObjectURL(r.mini) };
         meu.fotos.push(foto);
         pintarFotos();
         foto.dataURL = await aDataURL(r.gran);
@@ -116,21 +116,20 @@ export async function render({ id }) {
   }
 
   function pintarFotos() {
-    const n = meu.fotos.length;
     graella.replaceChildren(...meu.fotos.map((f, i) => h('div', { class: 'foto-item' },
       h('img', { src: f.url, alt: `Foto ${i + 1}` }),
-      h('input', {
-        type: 'text', class: 'foto-text', placeholder: 'Peu de foto', value: f.text, 'aria-label': `Peu de la foto ${i + 1}`,
-        oninput: (e) => { f.text = e.target.value; desarEsborrany(); },
-      }),
       h('div', { class: 'foto-botons' },
-        h('button', { 'aria-label': 'Moure a l\'esquerra', disabled: i === 0, onclick: () => moure(i, -1) }, '◀'),
-        h('button', { 'aria-label': 'Moure a la dreta', disabled: i === n - 1, onclick: () => moure(i, 1) }, '▶'),
+        h('button', {
+          class: 'portada', 'aria-pressed': String(i === 0), 'aria-label': 'Foto de portada',
+          onclick: () => ferPortada(i),
+        }, i === 0 ? '★ Portada' : '☆ Portada'),
         h('button', { class: 'perill', 'aria-label': 'Esborrar la foto', onclick: () => treure(i) }, '✕')))));
   }
 
-  function moure(i, d) {
-    [meu.fotos[i], meu.fotos[i + d]] = [meu.fotos[i + d], meu.fotos[i]];
+  // La portada és la primera foto: és la que surt a la llista i obre el carrusel.
+  function ferPortada(i) {
+    if (i === 0) return;
+    meu.fotos.unshift(...meu.fotos.splice(i, 1));
     pintarFotos();
     desarEsborrany();
   }
@@ -153,18 +152,15 @@ export async function render({ id }) {
     },
   }, nom)));
 
-  // 5. Estat i valoració
-  const segmentat = (k, opcions, etiqueta) => {
-    const botons = Object.entries(opcions).map(([valor, text]) => h('button', {
-      'aria-pressed': String(c[k] === valor), 'data-valor': valor,
-      onclick: () => {
-        c[k] = valor;
-        botons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.valor === valor)));
-        desarEsborrany();
-      },
-    }, text));
-    return h('div', { class: `segment segment-${k}`, role: 'group', 'aria-label': etiqueta }, botons);
-  };
+  // 5. Estat (tornar a tocar l'opció marcada la desmarca: queda «desconegut») i valoració
+  const botonsEstat = Object.entries(ESTATS).filter(([valor]) => valor !== 'desconegut').map(([valor, text]) => h('button', {
+    'aria-pressed': String(c.estat === valor), 'data-valor': valor,
+    onclick: () => {
+      c.estat = c.estat === valor ? 'desconegut' : valor;
+      botonsEstat.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.valor === c.estat)));
+      desarEsborrany();
+    },
+  }, text));
 
   const estrelles = h('div', { class: 'estrelles', role: 'group', 'aria-label': 'Valoració' });
   const pintarEstrelles = () => estrelles.replaceChildren(...[1, 2, 3, 4, 5].map((n) => h('button', {
@@ -177,7 +173,7 @@ export async function render({ id }) {
   const datalist = h('datalist', { id: 'operadors' }, operadors.map((o) => h('option', { value: o })));
 
   // 7. Desar i esborrar
-  const botoDesar = h('button', { class: 'boto boto-primari boto-ample', onclick: desar }, 'Desar');
+  const botoDesar = h('button', { class: 'boto boto-primari', onclick: desar }, 'Desar');
 
   async function desar() {
     if (botoDesar.disabled) return;
@@ -198,19 +194,19 @@ export async function render({ id }) {
         precisio: c.precisio,
         connectors: CONNECTORS.filter((x) => c.connectors.includes(x)),
         potenciaKw: numero(c.potenciaKw),
-        acces: c.acces,
         estat: c.estat,
         valoracio: c.valoracio,
         fotos: meu.fotos.map((f) => f.id),
         creat: meu.original?.creat ?? ara,
         actualitzat: ara,
-        darreraVisita: c.darreraVisita || null,
+        operador: c.operador.trim(),
+        preu: preuAmbUnitat(c.preu),
+        observacions: c.observacions.trim(),
       };
-      for (const k of ['adreca', 'operador', 'preu', 'observacions']) punt[k] = c[k].trim();
-      // Només s'escriuen les fotos noves o amb el peu canviat
+      // Només s'escriuen les fotos noves; l'ordre (i la portada) és a `punt.fotos`
       const fotos = meu.fotos
-        .filter((f) => f.nova || f.text.trim() !== f.textOriginal)
-        .map((f) => ({ id: f.id, puntId: meu.id, gran: f.gran, mini: f.mini, ample: f.ample, alt: f.alt, text: f.text.trim(), creat: f.creat }));
+        .filter((f) => f.nova)
+        .map((f) => ({ id: f.id, puntId: meu.id, gran: f.gran, mini: f.mini, ample: f.ample, alt: f.alt, text: f.text ?? '', creat: f.creat }));
       await desarPunt(punt, fotos, meu.esborrades);
       meu.desat = true;
       esborrarEsborrany(clau);
@@ -248,7 +244,7 @@ export async function render({ id }) {
   const grup = (etiqueta, ...control) => h('div', { class: 'camp' }, h('span', { class: 'camp-etiqueta' }, etiqueta), control);
 
   const form = h('form', { class: 'vista formulari', onsubmit: (e) => e.preventDefault(), novalidate: true },
-    barra(id ? 'Editar punt' : 'Nou punt', h('button', { class: 'barra-boto', onclick: cancel }, 'Cancel·lar')),
+    titol(id ? 'Editar punt' : 'Nou punt'),
     h('div', { class: 'contingut' },
       h('section', { class: 'targeta' },
         h('div', { class: 'targeta-cap' }, h('h2', {}, 'Ubicació'), botoLlegir),
@@ -263,17 +259,14 @@ export async function render({ id }) {
         grup('Connectors', xips),
         camp('Potència (kW)', campText('potenciaKw', { inputmode: 'decimal', placeholder: 'p. ex. 150' }))),
       h('section', { class: 'targeta' },
-        grup('Estat', segmentat('estat', ESTATS, 'Estat')),
+        grup('Estat', h('div', { class: 'segment segment-estat', role: 'group', 'aria-label': 'Estat' }, botonsEstat)),
         grup('Valoració', estrelles)),
       h('section', { class: 'targeta' },
         camp('Operador', campText('operador', { list: 'operadors', autocomplete: 'off' }), datalist),
-        camp('Preu', campText('preu', { placeholder: 'p. ex. 0,49 €/kWh' })),
-        grup('Accés', segmentat('acces', ACCESSOS, 'Accés')),
-        camp('Adreça', campText('adreca')),
-        camp('Darrera visita', h('input', { type: 'date', value: c.darreraVisita ?? '', oninput: (e) => { c.darreraVisita = e.target.value; desarEsborrany(); } })),
-        camp('Observacions', h('textarea', { rows: 4, value: c.observacions, placeholder: 'Plaça, horari, app necessària…', oninput: (e) => { c.observacions = e.target.value; desarEsborrany(); } }))),
+        camp(`Preu (${UNITAT_PREU})`, campText('preu', { inputmode: 'decimal', placeholder: 'p. ex. 0,28' })),
+        camp('Observacions', h('textarea', { rows: 7, value: c.observacions, placeholder: 'Plaça, horari, app necessària…', oninput: (e) => { c.observacions = e.target.value; desarEsborrany(); } }))),
       id ? h('button', { class: 'boto boto-perill boto-ample', onclick: esborrar }, 'Esborrar punt') : null),
-    h('div', { class: 'peu-fix' }, botoDesar));
+    h('div', { class: 'peu-fix' }, h('button', { class: 'boto', onclick: cancel }, 'Cancel·lar'), botoDesar));
 
   pintarUbi();
   pintarFotos();
@@ -292,20 +285,20 @@ export function destroy() {
 }
 
 function campsInicials(p) {
-  const q = normalitzar(p ?? { nom: '', darreraVisita: avui() });
+  const q = normalitzar(p ?? { nom: '' });
   return {
     ...q,
     lat: p ? String(p.lat) : '',
     lon: p ? String(p.lon) : '',
     connectors: [...q.connectors],
     potenciaKw: q.potenciaKw != null ? ambComa(q.potenciaKw) : '',
-    darreraVisita: q.darreraVisita ?? '',
+    preu: q.preu.replace(/\s*€\/kWh$/, ''),
   };
 }
 
 // Fotos del punt (en ordre) o de l'esborrany, cadascuna amb la URL de la miniatura.
 async function fotosInicials(p, fotosBD, esborrany) {
-  const perId = new Map(fotosBD.map((f) => [f.id, { ...f, text: f.text ?? '', textOriginal: f.text ?? '' }]));
+  const perId = new Map(fotosBD.map((f) => [f.id, f]));
   let fotos;
   if (esborrany) {
     fotos = [];
@@ -316,7 +309,7 @@ async function fotosInicials(p, fotosBD, esborrany) {
           fotos.push({ ...e, gran, mini: await ferMini(gran) });
         } catch { /* foto de l'esborrany malmesa: es descarta */ }
       } else if (perId.has(e.id)) {
-        fotos.push({ ...perId.get(e.id), text: e.text ?? '' });
+        fotos.push(perId.get(e.id));
       }
     }
   } else {
@@ -336,8 +329,8 @@ function llegirEsborrany(clau) {
 function escriureEsborrany(estat) {
   if (estat.desat) return;
   const fotos = estat.fotos.map((f) => (f.nova
-    ? { id: f.id, nova: true, dataURL: f.dataURL, ample: f.ample, alt: f.alt, text: f.text, creat: f.creat }
-    : { id: f.id, text: f.text }));
+    ? { id: f.id, nova: true, dataURL: f.dataURL, ample: f.ample, alt: f.alt, creat: f.creat }
+    : { id: f.id }));
   const dades = { id: estat.id, camps: estat.camps, fotos, esborrades: estat.esborrades };
   try {
     sessionStorage.setItem(estat.clau, JSON.stringify(dades));

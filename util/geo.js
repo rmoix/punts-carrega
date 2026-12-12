@@ -1,4 +1,4 @@
-// Ubicació actual, distàncies i enllaços a Apple Maps.
+// Ubicació actual, distàncies i enllaços a Google Maps.
 
 let darrera = null;   // { lat, lon, precisio, quan } — es guarda durant la sessió
 let pendent = null;
@@ -86,5 +86,6 @@ export function extreureCoordenades(text) {
   return null;
 }
 
-export const enllacComArribar = (p) => `https://maps.apple.com/?daddr=${p.lat},${p.lon}`;
-export const enllacMapes = (p) => `https://maps.apple.com/?ll=${p.lat},${p.lon}&q=${encodeURIComponent(p.nom)}`;
+// Google Maps (enllaços universals: obren l'app si hi és, i si no, la web)
+export const enllacComArribar = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving`;
+export const enllacMapes = (p) => `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;

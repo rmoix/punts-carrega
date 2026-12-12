@@ -13,7 +13,7 @@ Aquest document és el punt de partida del repositori. Explica què s'ha de cons
 - Registrar un punt de càrrega en menys de 30 segons, dret al costat del carregador: ubicació GPS, nom, connectors, observacions i 1–3 fotos.
 - Consultar els punts guardats sense cobertura, per exemple en un pàrquing soterrani.
 - Trobar ràpidament els punts que tinc més a prop.
-- Obrir qualsevol punt a Apple Maps per anar-hi.
+- Obrir qualsevol punt a Google Maps per anar-hi.
 - Que les dades no es perdin: exportar i importar còpies de seguretat.
 
 **Fora de l'abast (expressament)**
@@ -25,7 +25,7 @@ Aquest document és el punt de partida del repositori. Explica què s'ha de cons
 **Principis**
 1. **Lleugeresa:** zero dependències, sense compilació, sense frameworks. L'app sencera hauria de pesar menys de 70 KB sense comprimir (menys de 25 KB amb gzip), sense comptar les icones.
 2. **Velocitat:** la llista s'ha de pintar en menys de 300 ms des de la icona, perquè tot es carrega de la memòria cau local.
-3. **Offline per defecte:** qualsevol funció, tret d'obrir Apple Maps, ha de funcionar en mode avió.
+3. **Offline per defecte:** qualsevol funció, tret d'obrir Google Maps, ha de funcionar en mode avió.
 4. **Simplicitat:** HTML, CSS i JavaScript (mòduls ES), escrits a mà i fàcils de llegir.
 
 ---
@@ -115,21 +115,24 @@ Base de dades IndexedDB `punts-carrega`, **versió 1**, amb dos magatzems.
   precisio: 12,             // metres, de la geolocalització (null si s'ha entrat a mà)
   adreca: "",               // text lliure, opcional
   operador: "Zunder",       // text lliure, opcional (amb suggeriments dels ja usats)
-  connectors: ["CCS2", "Tipus 2"],   // vegeu la llista tancada a sota
+  connectors: ["CCS2", "TYPE 2"],    // vegeu la llista tancada a sota
   potenciaKw: 150,          // número o null
-  preu: "0,49 €/kWh",       // text lliure
+  preu: "0,28 €/kWh",       // es teclegen només els números; si és un número, s'hi afegeix « €/kWh»
   acces: "public",          // "public" | "clients" | "privat"
-  estat: "funciona",        // "funciona" | "parcial" | "no-funciona" | "desconegut"
+  estat: "funciona",        // "funciona" | "parcial" | "no-funciona" | "desconegut" (= cap marcat)
   valoracio: 4,             // 1–5 o null
   observacions: "Al -1, plaça 23. Cal app pròpia.",
-  fotos: ["f1…", "f2…"],    // ids del magatzem `fotos`, en ordre
+  fotos: ["f1…", "f2…"],    // ids del magatzem `fotos`; la primera és la portada
   creat: "2026-12-12T10:31:00.000Z",
   actualitzat: "2026-12-12T10:31:00.000Z",
   darreraVisita: "2026-12-12"   // data (AAAA-MM-DD), editable
 }
 ```
 
-**Connectors (llista tancada, xips seleccionables):** `CCS2`, `Tipus 2`, `CHAdeMO`, `Schuko`, `Tesla`, `Altres`.
+**Connectors (llista tancada, xips seleccionables):** `CCS2`, `TYPE 2`, `CHAdeMO`, `Schuko`, `Tesla`, `Altres`.
+En llegir, `Tipus 2` (nom antic) es converteix en `TYPE 2`.
+
+**Camps sense interfície (des de la v2 de l'app):** `adreca`, `acces`, `darreraVisita` i el `text` de les fotos ja no es mostren ni s'editen. Es conserven a les dades i a les còpies (no s'esborra mai un camp), però els punts nous els deixen buits.
 
 **Índexs:** `actualitzat` (per ordenar per data).
 
@@ -167,29 +170,34 @@ Una sola columna, pensada per a l'iPhone Air en vertical. S'usa amb el polze: el
 - **Xips de filtre** per connector (per exemple, només els CCS2).
 - **Ordenació:** «A prop» (per defecte si hi ha ubicació), «Recents» o «Nom».
   - «A prop» demana la ubicació un cop i mostra la distància a cada fila («350 m», «12 km»).
-- Cada fila mostra la miniatura, el nom, els connectors, la potència, la distància i un punt de color segons l'estat.
-- **Botó flotant «＋»** a baix a la dreta, que obre el formulari nou.
-- Estat buit: un missatge amb el botó «Afegeix el primer punt».
+- Cada fila mostra la miniatura de la foto de portada, el nom, els connectors, la potència, la distància i un punt de color segons l'estat.
+- **Botó flotant «＋»** a baix a la dreta, que obre el formulari nou, i botó **⚙︎** a baix a l'esquerra per als ajustos.
+- Estat buit: un missatge amb els botons «Afegeix el primer punt» i «Importar una còpia».
+
+### 6.0 Navegació
+A dalt no hi ha cap botó: l'iOS desenfoca la franja de sota la barra d'estat i els enllaços hi queden borrosos. Les pantalles secundàries tenen un títol que es desplaça amb el contingut, i els botons de navegació van en una **barra fixa a baix** («‹ Punts», «Editar», «Cancel·lar», «Desar»).
 
 ### 6.2 Fitxa (`#/punt/:id`)
-- Carrusel de fotos amb `scroll-snap`. En tocar una foto s'obre a pantalla completa.
+- Carrusel de fotos amb `scroll-snap`, començant per la portada. En tocar una foto s'obre a pantalla completa.
 - Les dades en blocs. Els camps buits no es mostren.
 - Botons:
-  - **«Com arribar»**, que obre `https://maps.apple.com/?daddr=LAT,LON`.
-  - **«Veure a Mapes»**, que obre `https://maps.apple.com/?ll=LAT,LON&q=NOM`.
+  - **«Com arribar»**, que obre `https://www.google.com/maps/dir/?api=1&destination=LAT,LON&travelmode=driving`.
+  - **«Veure a Google Maps»**, que obre `https://www.google.com/maps/search/?api=1&query=LAT,LON`.
+  - Tots dos són enllaços universals: obren l'app de Google Maps si hi és, i si no, la web.
   - **«Copiar coordenades»**.
-  - **«Editar»**.
-- Al peu, la data de creació i la de la darrera visita.
+  - **«Editar»** (a la barra de baix).
+- L'estat només es mostra si no és «desconegut».
+- Al peu, la data de creació.
 
 ### 6.3 Formulari (`#/nou`, `#/editar/:id`)
 Ordre pensat per omplir-lo ràpid allà mateix:
 1. **Ubicació:** en obrir `#/nou` es demana automàticament. Es mostra «41.47312, 2.08561 · ±12 m» amb un botó «Tornar a llegir». Les coordenades també es poden editar a mà.
-2. **Fotos:** botó «Afegir foto», que obre la càmera o la galeria. Les fotos es redueixen de seguida i se'n mostren les miniatures, que es poden esborrar i reordenar (amb «◀ ▶» n'hi ha prou).
+2. **Fotos:** botó «Afegir foto», que obre la càmera o la galeria. Les fotos es redueixen de seguida i se'n mostren les miniatures. Cada una té «☆ Portada» (la passa a primera posició) i «✕» (l'esborra).
 3. **Nom** (obligatori; per defecte «Punt AAAA-MM-DD HH:MM» si es deixa buit).
 4. **Connectors** (xips) i **potència** (teclat numèric, `inputmode="decimal"`).
-5. **Estat** (4 botons segmentats) i **valoració** (estrelles).
-6. Operador, preu, accés, adreça, observacions (`<textarea>`).
-7. Botó **«Desar»** fix a baix. A l'edició hi ha també «Esborrar punt», amb confirmació.
+5. **Estat** (3 botons segmentats: Funciona, Parcial, No funciona; tornar a tocar el marcat el desmarca) i **valoració** (estrelles).
+6. Operador, preu (`inputmode="decimal"`, en €/kWh) i observacions (`<textarea>` gran).
+7. Botons **«Cancel·lar»** i **«Desar»** fixos a baix. A l'edició hi ha també «Esborrar punt», amb confirmació.
 
 Regles:
 - Mentre s'edita, el formulari es desa com a esborrany a `sessionStorage`, perquè no es perdi res si l'iOS tanca l'app.
@@ -222,7 +230,7 @@ const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
 ### 7.2 Ubicació (`util/geo.js`)
 - `getCurrentPosition` amb `{ enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }`.
 - Es mostra la precisió. Si és més de 50 m, apareix un avís per tornar a llegir-la.
-- Si es denega el permís, les coordenades es poden entrar a mà (o enganxar un enllaç d'Apple o Google Maps i extreure'n `lat,lon`).
+- Si es denega el permís, les coordenades es poden entrar a mà (o enganxar un enllaç de Google Maps o d'Apple i extreure'n `lat,lon`).
 - La distància es calcula amb la fórmula de haversine en JS pur.
 - La ubicació actual es guarda en memòria durant la sessió, per no demanar-la a cada pantalla.
 
@@ -315,7 +323,7 @@ Cada fase acaba amb l'app funcionant i publicada.
 - ✅ Una foto de la càmera queda per sota de 200 KB i es veu bé orientada.
 
 **Fase 3 · A prop i cerca**
-- Ordenació per distància, cerca de text, filtres per connector, enllaços a Apple Maps.
+- Ordenació per distància, cerca de text, filtres per connector, enllaços a Google Maps.
 - ✅ La llista mostra les distàncies correctes i «Com arribar» obre Mapes.
 
 **Fase 4 · Còpies de seguretat i ajustos**
@@ -323,7 +331,7 @@ Cada fase acaba amb l'app funcionant i publicada.
 - ✅ Exportar → esborrar-ho tot → importar → tot torna a ser-hi, fotos incloses.
 
 **Fase 5 · Acabats**
-- Esborrany del formulari a `sessionStorage`, avís d'actualització del SW, estat i valoració, suggeriments d'operador, peus de foto, polit visual.
+- Esborrany del formulari a `sessionStorage`, avís d'actualització del SW, estat i valoració, suggeriments d'operador, foto de portada, polit visual.
 
 ---
 

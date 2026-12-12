@@ -1,6 +1,6 @@
 // Còpies de seguretat, emmagatzematge i versió.
 import { comptar } from '../db.js';
-import { h, avis, barra, dada, dataLlegible, ambComa } from '../util/dom.js';
+import { h, avis, titol, peu, botoTornar, dada, dataLlegible, ambComa } from '../util/dom.js';
 import { prepararCopia, compartirCopia, llegirCopia, aplicarCopia, darreraExportacio } from '../util/copia.js';
 
 const DIES_AVIS = 30;
@@ -105,7 +105,7 @@ export async function render() {
   }
 
   return h('div', { class: 'vista' },
-    barra('Ajustos'),
+    titol('Ajustos'),
     h('div', { class: 'contingut' },
       h('section', { class: 'targeta' },
         h('h2', {}, 'Còpia de seguretat'),
@@ -121,7 +121,8 @@ export async function render() {
         h('h2', {}, 'App'),
         h('dl', { class: 'blocs' }, dada('Versió', versio ?? '—')),
         h('div', { class: 'accions' }, h('button', { class: 'boto', onclick: buscarActualitzacio }, 'Buscar actualització')),
-        estatVersio)));
+        estatVersio)),
+    peu(botoTornar()));
 }
 
 const mida = (b = 0) => (b < 1e9 ? `${ambComa((b / 1e6).toFixed(1))} MB` : `${ambComa((b / 1e9).toFixed(1))} GB`);

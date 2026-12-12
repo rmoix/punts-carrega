@@ -1,15 +1,13 @@
 // Detall d'un punt: fotos, dades i accions.
-import { getPunt, fotosDePunt, ESTATS, ACCESSOS } from '../db.js';
-import { h, avis, barra, noTrobat, dada, dataLlegible, ambComa } from '../util/dom.js';
+import { getPunt, fotosDePunt, ESTATS } from '../db.js';
+import { h, avis, peu, botoTornar, noTrobat, dada, dataLlegible, ambComa } from '../util/dom.js';
 import { enllacComArribar, enllacMapes, posicioGuardada, distancia, formatDistancia } from '../util/geo.js';
 
 let urls = [];
 
 export async function render({ id }) {
   const p = await getPunt(id);
-  if (!p) {
-    return noTrobat('Punt');
-  }
+  if (!p) return noTrobat('Punt');
 
   const perId = new Map((await fotosDePunt(id)).map((f) => [f.id, f]));
   const fotos = p.fotos.map((fid) => perId.get(fid)).filter(Boolean);
@@ -17,19 +15,22 @@ export async function render({ id }) {
   const pos = posicioGuardada();
   const coords = `${p.lat}, ${p.lon}`;
 
+  // Línia de resum: estat (si se sap) · estrelles · distància
+  const resum = [
+    p.estat !== 'desconegut' ? [h('i', { class: `estat-punt e-${p.estat}` }), ESTATS[p.estat]] : null,
+    p.valoracio ? h('span', { class: 'estrelles-text', 'aria-label': `${p.valoracio} de 5` }, '★'.repeat(p.valoracio) + '☆'.repeat(5 - p.valoracio)) : null,
+    pos ? `a ${formatDistancia(distancia(pos, p))}` : null,
+  ].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x]));
+
   return h('div', { class: 'vista vista-fitxa' },
-    barra('', null, h('a', { href: `#/editar/${p.id}`, class: 'barra-boto' }, 'Editar')),
     fotos.length ? carrusel(fotos) : null,
     h('div', { class: 'contingut' },
       h('h2', { class: 'fitxa-nom' }, p.nom),
-      h('p', { class: 'fitxa-estat' },
-        h('i', { class: `estat-punt e-${p.estat}` }), ESTATS[p.estat] ?? p.estat,
-        p.valoracio ? h('span', { class: 'estrelles-text', 'aria-label': `${p.valoracio} de 5` }, ' · ', '★'.repeat(p.valoracio) + '☆'.repeat(5 - p.valoracio)) : null,
-        pos ? h('span', { class: 'suau' }, ` · a ${formatDistancia(distancia(pos, p))}`) : null),
+      resum.length ? h('p', { class: 'fitxa-estat' }, resum) : null,
 
       h('div', { class: 'accions' },
         h('a', { class: 'boto boto-primari', href: enllacComArribar(p), target: '_blank', rel: 'noopener' }, 'Com arribar'),
-        h('a', { class: 'boto', href: enllacMapes(p), target: '_blank', rel: 'noopener' }, 'Veure a Mapes'),
+        h('a', { class: 'boto', href: enllacMapes(p), target: '_blank', rel: 'noopener' }, 'Veure a Google Maps'),
         h('button', { class: 'boto', onclick: () => copiar(coords) }, 'Copiar coordenades')),
 
       h('dl', { class: 'blocs' },
@@ -37,15 +38,11 @@ export async function render({ id }) {
         dada('Potència', p.potenciaKw ? `${ambComa(p.potenciaKw)} kW` : null),
         dada('Operador', p.operador),
         dada('Preu', p.preu),
-        dada('Accés', ACCESSOS[p.acces]),
-        dada('Adreça', p.adreca),
         dada('Coordenades', `${coords}${p.precisio != null ? ` · ±${p.precisio} m` : ''}`),
         dada('Observacions', p.observacions ? h('span', { class: 'text-llarg' }, p.observacions) : null)),
 
-      h('p', { class: 'fitxa-peu suau' },
-        `Creat el ${dataLlegible(p.creat)}`,
-        p.darreraVisita ? h('br') : null,
-        p.darreraVisita ? `Darrera visita: ${dataLlegible(p.darreraVisita)}` : null)));
+      h('p', { class: 'fitxa-peu' }, `Creat el ${dataLlegible(p.creat)}`)),
+    peu(botoTornar(), h('a', { href: `#/editar/${p.id}`, class: 'boto boto-primari' }, 'Editar')));
 }
 
 export function destroy() {
@@ -61,23 +58,23 @@ const urlDe = (blob) => {
 };
 
 function carrusel(fotos) {
-  const imatges = fotos.map((f) => ({ src: urlDe(f.gran), text: f.text }));
+  const n = fotos.length;
   return h('div', { class: 'carrusel' },
-    imatges.map((im, i) => h('figure', { class: 'carrusel-foto' },
-      h('img', {
-        src: im.src, alt: im.text || `Foto ${i + 1}`, loading: i ? 'lazy' : 'eager',
-        width: fotos[i].ample, height: fotos[i].alt, onclick: () => visor(im),
-      }),
-      im.text || fotos.length > 1
-        ? h('figcaption', {}, im.text, fotos.length > 1 ? h('span', { class: 'comptador' }, `${i + 1}/${fotos.length}`) : null)
-        : null)));
+    fotos.map((f, i) => {
+      const src = urlDe(f.gran);
+      return h('figure', { class: 'carrusel-foto' },
+        h('img', {
+          src, alt: `Foto ${i + 1}`, loading: i ? 'lazy' : 'eager',
+          width: f.ample, height: f.alt, onclick: () => visor(src),
+        }),
+        n > 1 ? h('figcaption', {}, h('span', { class: 'comptador' }, `${i + 1}/${n}`)) : null);
+    }));
 }
 
 // Foto a pantalla completa; es tanca en tocar-la.
-function visor({ src, text }) {
+function visor(src) {
   const el = h('div', { class: 'visor', role: 'dialog', 'aria-label': 'Foto', onclick: () => el.remove() },
-    h('img', { src, alt: text || '' }),
-    text ? h('p', {}, text) : null,
+    h('img', { src, alt: '' }),
     h('button', { class: 'visor-tancar', 'aria-label': 'Tancar' }, '✕'));
   document.body.append(el);
 }

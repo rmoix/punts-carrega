@@ -2,7 +2,7 @@
 const NOM_DB = 'punts-carrega';
 const VERSIO_DB = 1;
 
-export const CONNECTORS = ['CCS2', 'Tipus 2', 'CHAdeMO', 'Schuko', 'Tesla', 'Altres'];
+export const CONNECTORS = ['CCS2', 'TYPE 2', 'CHAdeMO', 'Schuko', 'Tesla', 'Altres'];
 export const ESTATS = { funciona: 'Funciona', parcial: 'Parcial', 'no-funciona': 'No funciona', desconegut: 'Desconegut' };
 export const ACCESSOS = { public: 'Públic', clients: 'Clients', privat: 'Privat' };
 
@@ -56,7 +56,14 @@ const perDefecte = () => ({
   darreraVisita: null,
 });
 
-export const normalitzar = (p) => ({ ...perDefecte(), ...p });
+// Noms antics de connectors (punts desats o còpies d'abans del canvi)
+const CONNECTORS_ANTICS = { 'Tipus 2': 'TYPE 2' };
+
+export function normalitzar(p) {
+  const n = { ...perDefecte(), ...p };
+  n.connectors = n.connectors.map((c) => CONNECTORS_ANTICS[c] ?? c);
+  return n;
+}
 
 export async function totsPunts() {
   const punts = await peticio((await magatzem('punts')).getAll());

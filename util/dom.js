@@ -73,13 +73,20 @@ export function tornar(desti) {
 export const dada = (titol, valor) => (valor ? h('div', { class: 'bloc-dada' }, h('dt', {}, titol), h('dd', {}, valor)) : null);
 
 // Pantalla per a un punt que no existeix
-export const noTrobat = (titol) => h('div', { class: 'vista' }, barra(titol),
+export const noTrobat = (text) => h('div', { class: 'vista' }, titol(text),
   h('div', { class: 'buit' }, h('p', {}, 'Aquest punt no existeix.'), h('a', { href: '#/', class: 'boto' }, 'Tornar a la llista')));
 
-// Barra superior de les pantalles secundàries
-export function barra(titol, esquerra, dreta) {
-  return h('header', { class: 'barra' },
-    esquerra ?? h('a', { href: '#/', class: 'barra-boto' }, '‹ Punts'),
-    h('h1', { class: 'barra-titol' }, titol),
-    dreta ?? h('span', { class: 'barra-boto' }));
+// Títol de les pantalles secundàries. No és fix: a dalt l'iOS desenfoca el que queda
+// sota la barra d'estat, així que els botons van a la barra de baix (peu()).
+export const titol = (text) => h('h1', { class: 'titol' }, text);
+
+// Barra fixa de baix, a l'abast del polze
+export const peu = (...botons) => h('nav', { class: 'peu-fix' }, botons);
+export const botoTornar = () => h('a', { href: '#/', class: 'boto' }, '‹ Punts');
+
+// Preu: si només s'escriu un número, s'hi afegeix la unitat
+export const UNITAT_PREU = '€/kWh';
+export function preuAmbUnitat(text) {
+  const t = (text ?? '').trim();
+  return /^\d+([.,]\d+)?$/.test(t) ? `${ambComa(t)} ${UNITAT_PREU}` : t;
 }
