@@ -6,7 +6,7 @@ let pendent = null;
 export const posicioGuardada = () => darrera;
 
 const MISSATGES = {
-  1: 'Permís d\'ubicació denegat. Pots entrar les coordenades a mà.',
+  1: 'Permís d\'ubicació denegat. Activa-la a Ajustos de l\'iPhone → Privacitat → Localització.',
   2: 'No s\'ha pogut obtenir la ubicació.',
   3: 'La ubicació ha trigat massa. Torna-ho a provar.',
 };

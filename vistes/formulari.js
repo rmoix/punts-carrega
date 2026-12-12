@@ -1,7 +1,7 @@
 // Nou punt (#/nou) i edició (#/editar/:id).
 import { getPunt, fotosDePunt, totsPunts, desarPunt, esborrarPunt, normalitzar, CONNECTORS, ESTATS } from '../db.js';
 import { h, avis, titol, noTrobat, araHora, numero, ambComa, tornar, preuAmbUnitat, UNITAT_PREU } from '../util/dom.js';
-import { llegirPosicio, coordsValides, extreureCoordenades, arrodonir } from '../util/geo.js';
+import { llegirPosicio, coordsValides, arrodonir } from '../util/geo.js';
 import { reduir, ferMini, aDataURL, deDataURL } from '../util/fotos.js';
 
 let st = null;       // estat del formulari obert
@@ -41,26 +41,11 @@ export async function render({ id }) {
     type: 'text', value: c[k] ?? '', oninput: (e) => { c[k] = e.target.value; desarEsborrany(); }, ...atributs,
   });
 
-  // 1. Ubicació
+  // 1. Ubicació. En un punt nou es llegeix sola, sense cap bloc a la pantalla.
+  // A l'edició hi ha el bloc «Actualitzar localització», amb confirmació abans de sobreescriure.
   const ubiText = h('p', { class: 'ubi-text' });
   const ubiAvis = h('p', { class: 'avis-inline', hidden: true });
-  const canviCoord = (k) => (e) => { c[k] = e.target.value; c.precisio = null; pintarUbi(); desarEsborrany(); };
-  const inLat = h('input', { type: 'text', inputmode: 'decimal', value: c.lat, placeholder: 'Latitud', 'aria-label': 'Latitud', oninput: canviCoord('lat') });
-  const inLon = h('input', { type: 'text', inputmode: 'decimal', value: c.lon, placeholder: 'Longitud', 'aria-label': 'Longitud', oninput: canviCoord('lon') });
-  const inEnllac = h('input', {
-    type: 'text', placeholder: 'o enganxa un enllaç de Google Maps', 'aria-label': 'Enllaç de Mapes', autocomplete: 'off',
-    oninput: (e) => {
-      const r = extreureCoordenades(e.target.value);
-      if (!r) return;
-      posarCoords(r.lat, r.lon, null);
-      e.target.value = '';
-      avis('Coordenades extretes de l\'enllaç');
-    },
-  });
-  // Punt nou: «Tornar a llegir». Edició: «Actualitzar localització», amb confirmació abans de sobreescriure.
-  const botoLlegir = id
-    ? h('button', { class: 'boto boto-ample', onclick: actualitzarUbi }, '📍 Actualitzar amb la posició actual')
-    : h('button', { class: 'boto boto-petit', onclick: () => llegirUbi({ forcar: true }) }, 'Tornar a llegir');
+  const botoLlegir = h('button', { class: 'boto boto-ample', onclick: actualitzarUbi }, '📍 Actualitzar amb la posició actual');
 
   function actualitzarUbi() {
     if (!confirm(`Vols substituir la localització desada (${c.lat}, ${c.lon}) per la posició on ets ara?`)) return;
@@ -73,8 +58,6 @@ export async function render({ id }) {
     c.lat = String(lat);
     c.lon = String(lon);
     c.precisio = precisio;
-    inLat.value = c.lat;
-    inLon.value = c.lon;
     pintarUbi();
     desarEsborrany();
   }
@@ -199,9 +182,11 @@ export async function render({ id }) {
     botoDesar.textContent = 'Desant…';
     try {
       if (meu.lectura) await meu.lectura;
+      // Si encara no hi ha ubicació (p. ex. el GPS ha fallat en obrir), es torna a provar ara
+      if (!coordsValides(numero(c.lat), numero(c.lon))) await llegirUbi({ forcar: true });
       const lat = numero(c.lat);
       const lon = numero(c.lon);
-      if (!coordsValides(lat, lon)) throw new Error('Falta la ubicació: llegeix-la o entra les coordenades.');
+      if (!coordsValides(lat, lon)) throw new Error(ubiAvis.textContent || 'No s\'ha pogut llegir la ubicació. Activa la localització i torna-ho a provar.');
       const ara = new Date().toISOString();
       const punt = {
         ...meu.original,
@@ -265,26 +250,21 @@ export async function render({ id }) {
   const form = h('form', { class: 'vista formulari', onsubmit: (e) => e.preventDefault(), novalidate: true },
     titol(id ? 'Editar punt' : 'Nou punt'),
     h('div', { class: 'contingut' },
-      id ? null : h('section', { class: 'targeta' },
-        h('div', { class: 'targeta-cap' }, h('h2', {}, 'Ubicació'), botoLlegir),
-        ubiText, ubiAvis,
-        h('div', { class: 'dues-col' }, inLat, inLon),
-        inEnllac),
       h('section', { class: 'targeta' },
         h('div', { class: 'targeta-cap' }, h('h2', {}, 'Fotos'), botoFoto),
         graella, inFitxers),
       h('section', { class: 'targeta' },
-        camp('Nom', campText('nom', { placeholder: `Punt ${araHora()}`, autocomplete: 'off', enterkeyhint: 'done' })),
+        camp('Nom', campText('nom', { autocomplete: 'off', enterkeyhint: 'done' })),
         grup('Connectors', xips),
-        camp('Potència teòrica (kW)', campText('potenciaKw', { inputmode: 'decimal', placeholder: 'p. ex. 150' }))),
+        camp('Potència teòrica (kW)', campText('potenciaKw', { inputmode: 'decimal' }))),
       id ? h('section', { class: 'targeta' }, h('h2', {}, 'Actualitzar localització'), ubiText, ubiAvis, botoLlegir) : null,
       h('section', { class: 'targeta' },
         grup('Estat', h('div', { class: 'segment segment-estat', role: 'group', 'aria-label': 'Estat' }, botonsEstat)),
         grup('Valoració', h('div', { class: 'valoracio' }, estrelles, botoGold))),
       h('section', { class: 'targeta' },
         camp('Operador', campText('operador', { list: 'operadors', autocomplete: 'off' }), datalist),
-        camp(`Preu (${UNITAT_PREU})`, campText('preu', { inputmode: 'decimal', placeholder: 'p. ex. 0,28' })),
-        camp('Notes', h('textarea', { rows: 7, value: c.observacions, placeholder: 'Plaça, horari, app necessària…', oninput: (e) => { c.observacions = e.target.value; desarEsborrany(); } }))),
+        camp(`Preu (${UNITAT_PREU})`, campText('preu', { inputmode: 'decimal' })),
+        camp('Notes', h('textarea', { rows: 7, value: c.observacions, oninput: (e) => { c.observacions = e.target.value; desarEsborrany(); } }))),
       id ? h('button', { class: 'boto boto-perill boto-ample', onclick: esborrar }, 'Esborrar punt') : null),
     h('div', { class: 'peu-fix' }, h('button', { class: 'boto', onclick: cancel }, 'Cancel·lar'), botoDesar));
 

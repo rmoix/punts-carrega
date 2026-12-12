@@ -217,9 +217,11 @@ A dalt no hi ha cap botó: l'iOS desenfoca la franja de sota la barra d'estat i 
 
 ### 6.3 Formulari (`#/nou`, `#/editar/:id`)
 Ordre pensat per omplir-lo ràpid allà mateix:
-1. **Ubicació (només a `#/nou`):** es demana automàticament. Es mostra «41.47312, 2.08561 · ±12 m» amb un botó «Tornar a llegir». Les coordenades també es poden editar a mà.
+1. **Ubicació (només a `#/nou`):** es llegeix automàticament en obrir el formulari, sense cap bloc a la pantalla. Si en desar encara no n'hi ha (el GPS ha fallat), es torna a llegir; si tampoc no es pot, es mostra l'error i no es desa.
 2. **Fotos:** botó «Afegir foto», que obre la càmera o la galeria. Les fotos es redueixen de seguida i se'n mostren les miniatures. Cada una té «☆ Portada» (la passa a primera posició) i «✕» (l'esborra).
 3. **Nom** (obligatori; per defecte «Punt AAAA-MM-DD HH:MM» si es deixa buit).
+
+Cap camp té text d'exemple (`placeholder`), ni aquí ni al registre de càrregues. Només el conserva el camp de cerca de la llista, que no és un exemple sinó l'explicació del que cerca.
 4. **Connectors** (xips) i **potència teòrica** (teclat numèric, `inputmode="decimal"`).
    - **A l'edició, a continuació: bloc «Actualitzar localització»** amb les coordenades desades i el botó «📍 Actualitzar amb la posició actual». Primer demana confirmació per sobreescriure-les, després llegeix el GPS (l'iOS demana permís si cal) i les substitueix. Es desa en tocar «Desar». A l'edició no hi ha el bloc d'ubicació amb camps manuals.
 5. **Estat** (3 botons segmentats: Funciona, No funciona, Desconegut) i **valoració**: 5 estrelles (tornar a tocar la marcada la treu) i, al costat, el botó «GOLD» per marcar un punt espectacular.
@@ -273,8 +275,8 @@ const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
 
 ### 7.2 Ubicació (`util/geo.js`)
 - `getCurrentPosition` amb `{ enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }`.
-- Es mostra la precisió. Si és més de 50 m, apareix un avís per tornar a llegir-la.
-- Si es denega el permís, les coordenades es poden entrar a mà (o enganxar un enllaç de Google Maps o d'Apple i extreure'n `lat,lon`).
+- A l'edició es mostra la precisió. Si és més de 50 m, apareix un avís per tornar a llegir-la.
+- Si es denega el permís, el punt no es pot desar: cal activar la localització (Ajustos de l'iPhone → Privacitat → Localització → Safari) i tornar-ho a provar.
 - La distància es calcula amb la fórmula de haversine en JS pur.
 - La ubicació actual es guarda en memòria durant la sessió, per no demanar-la a cada pantalla.
 

@@ -29,10 +29,10 @@ export async function render({ id, id2 }) {
     return { input, el: h('label', { class: 'camp' }, h('span', { class: 'camp-etiqueta' }, etiqueta), input) };
   };
   const data = h('input', { type: 'datetime-local', value: aLocal(original?.data) });
-  const energia = camp('Energia carregada (kWh)', text(original?.energiaKwh), { placeholder: 'p. ex. 23,4' });
-  const preu = camp('Preu total (€)', text(original?.preu), { placeholder: 'p. ex. 11,49' });
-  const durada = camp('Temps (h:mm o minuts)', original?.duradaMin != null ? formatDuradaCamp(original.duradaMin) : '', { inputmode: 'text', placeholder: 'p. ex. 0:41' });
-  const potencia = camp('Potència mitjana (kW)', text(original?.potenciaKw), { placeholder: 'p. ex. 34' });
+  const energia = camp('Energia carregada (kWh)', text(original?.energiaKwh));
+  const preu = camp('Preu total (€)', text(original?.preu));
+  const durada = camp('Temps (h:mm o minuts)', original?.duradaMin != null ? formatDuradaCamp(original.duradaMin) : '', { inputmode: 'text' });
+  const potencia = camp('Potència mitjana (kW)', text(original?.potenciaKw));
   const calcul = h('p', { class: 'suau' });
 
   function valors() {
