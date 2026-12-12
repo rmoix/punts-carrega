@@ -1,0 +1,5 @@
+# Còpies de seguretat amb dades personals
+punts-carrega-*.json
+*.json
+!manifest.webmanifest
+.DS_Store

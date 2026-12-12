@@ -23,7 +23,7 @@ Aquest document és el punt de partida del repositori. Explica què s'ha de cons
 - Mapa interactiu a la v1 (vegeu la secció 11).
 
 **Principis**
-1. **Lleugeresa:** zero dependències, sense compilació, sense frameworks. L'app sencera hauria de pesar menys de 60 KB sense comptar les icones.
+1. **Lleugeresa:** zero dependències, sense compilació, sense frameworks. L'app sencera hauria de pesar menys de 70 KB sense comprimir (menys de 25 KB amb gzip), sense comptar les icones.
 2. **Velocitat:** la llista s'ha de pintar en menys de 300 ms des de la icona, perquè tot es carrega de la memòria cau local.
 3. **Offline per defecte:** qualsevol funció, tret d'obrir Apple Maps, ha de funcionar en mode avió.
 4. **Simplicitat:** HTML, CSS i JavaScript (mòduls ES), escrits a mà i fàcils de llegir.
@@ -84,6 +84,7 @@ Per tant, l'hosting **només serveix els fitxers del codi un cop** (i quan hi ha
 │   ├── formulari.js        # Nou / editar punt
 │   └── ajustos.js          # Exportar, importar, emmagatzematge, versió
 ├── util/
+│   ├── dom.js              # Ajudes de DOM (h(), avisos, dates, navegació enrere)
 │   ├── fotos.js            # Reducció d'imatges i miniatures
 │   ├── geo.js              # Ubicació actual, distància (haversine), enllaços a Mapes
 │   └── copia.js            # Exportar / importar JSON
@@ -252,6 +253,7 @@ const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
 - Cal fer servir `100dvh`, no `100vh`.
 - Les dades de Safari i les de l'app instal·lada a la pantalla d'inici són **separades**. Cal fer-la servir sempre des de la icona.
 - Font del sistema: `-apple-system, system-ui`. No s'ha de carregar cap font externa.
+- **Dispositiu de referència: iPhone Air** (420 × 912 pt, @3x, Dynamic Island). Totes les pantalles s'han de comprovar a aquesta mida: cap text de botó es parteix en dues línies.
 
 ### 7.6 Estil
 - Tokens de color a `:root`, amb tema fosc automàtic (`prefers-color-scheme`).
@@ -282,7 +284,7 @@ const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
 
 | Mètrica | Objectiu |
 |---|---|
-| Pes total del codi (sense icones, sense comprimir) | < 60 KB |
+| Pes total del codi (sense icones) | < 70 KB sense comprimir · < 25 KB amb gzip |
 | Primera pintada des de la icona (amb memòria cau) | < 300 ms |
 | Llista amb 500 punts | Desplaçament fluid; les miniatures es carreguen amb `loading="lazy"` o un `IntersectionObserver` |
 | Desar un punt amb 3 fotos | < 1,5 s |
