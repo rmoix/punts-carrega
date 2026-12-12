@@ -1,5 +1,5 @@
 // Detall d'un punt: fotos, càrregues i dades.
-import { getPunt, fotosDePunt, carreguesDePunt, ESTATS } from '../db.js';
+import { getPunt, fotosDePunt, carreguesDePunt, ESTATS, MEDALLES } from '../db.js';
 import { h, peu, botoTornar, noTrobat, dada, dataLlegible, dataHora, ambComa } from '../util/dom.js';
 import { posicioGuardada, distancia, formatDistancia } from '../util/geo.js';
 import { formatDurada, formatKwh, formatKw, formatEuros, derivades } from '../util/carregues.js';
@@ -17,10 +17,9 @@ export async function render({ id }) {
   const pos = posicioGuardada();
   const coords = `${p.lat}, ${p.lon}`;
 
-  // Línia de resum: estat (si se sap) · estrelles · distància
+  // Línia de resum: estat (si se sap) · distància
   const resum = h('p', { class: 'fitxa-estat' }, ...[
     p.estat !== 'desconegut' ? [h('i', { class: `estat-punt e-${p.estat}` }), ESTATS[p.estat]] : null,
-    p.valoracio ? h('span', { class: 'estrelles-text', 'aria-label': `${p.valoracio} de 5` }, '★'.repeat(p.valoracio) + '☆'.repeat(5 - p.valoracio)) : null,
     pos ? `a ${formatDistancia(distancia(pos, p))}` : null,
   ].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x])));
 
@@ -28,17 +27,18 @@ export async function render({ id }) {
     fotos.length ? carrusel(fotos) : null,
     h('div', { class: 'contingut' },
       h('h2', { class: 'fitxa-nom' }, p.nom),
+      medalla(p.medalla),
       resum,
 
       seccioCarregues(p.id, carregues),
 
       h('dl', { class: 'blocs' },
         dada('Connectors', p.connectors.length ? h('span', { class: 'xips' }, p.connectors.map((c) => h('span', { class: 'xip xip-estatic' }, c))) : null),
-        dada('Potència', p.potenciaKw ? `${ambComa(p.potenciaKw)} kW` : null),
+        dada('Potència teòrica', p.potenciaKw ? `${ambComa(p.potenciaKw)} kW` : null),
         dada('Operador', p.operador),
         dada('Preu', p.preu),
         dada('Coordenades', `${coords}${p.precisio != null ? ` · ±${p.precisio} m` : ''}`),
-        dada('Observacions', p.observacions ? h('span', { class: 'text-llarg' }, p.observacions) : null)),
+        dada('Notes', p.observacions ? h('span', { class: 'text-llarg' }, p.observacions) : null)),
 
       h('p', { class: 'fitxa-peu' }, `Creat el ${dataLlegible(p.creat)}`)),
     peu(botoTornar(), h('a', { href: `#/editar/${p.id}`, class: 'boto boto-primari' }, 'Editar')));
@@ -48,6 +48,12 @@ export function destroy() {
   urls.forEach((u) => URL.revokeObjectURL(u));
   urls = [];
   document.querySelector('.visor')?.remove();
+}
+
+// Insígnia amb la medalla del punt (res si és un punt normal)
+function medalla(clau) {
+  const m = MEDALLES[clau];
+  return m ? h('p', { class: `medalla medalla-${clau}` }, h('span', { 'aria-hidden': 'true' }, m.icona), `${m.nom} · ${m.descripcio}`) : null;
 }
 
 const urlDe = (blob) => {
@@ -99,9 +105,8 @@ function seccioCarregues(puntId, carregues) {
       h('a', { href: `#/carrega/${puntId}/${c.id}`, class: 'carrega' },
         c.captura ? h('img', { class: 'carrega-mini', src: urlDe(c.captura), alt: 'Captura', loading: 'lazy', onclick: veure }) : null,
         h('span', { class: 'carrega-cos' },
-          h('span', { class: 'carrega-data' }, c.estat ? h('i', { class: `estat-punt e-${c.estat}` }) : null, dataHora(c.data)),
-          h('span', { class: 'carrega-xifres' }, xifres),
-          c.nota ? h('span', { class: 'text-llarg suau' }, c.nota) : null),
+          h('span', { class: 'carrega-data' }, dataHora(c.data)),
+          h('span', { class: 'carrega-xifres' }, xifres)),
         h('span', { class: 'carrega-fletxa', 'aria-hidden': 'true' }, '›')));
   };
 

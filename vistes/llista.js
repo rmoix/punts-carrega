@@ -1,11 +1,27 @@
-// Pantalla principal: cerca, filtres per connector, ordenació i llista.
-import { totsPunts, getFoto, CONNECTORS } from '../db.js';
+// Pantalla principal: cerca, filtres (ciutat i medalla d'or), ordenació i llista.
+import { totsPunts, getFoto, MEDALLES } from '../db.js';
 import { h, pla, ambComa } from '../util/dom.js';
 import { activarLliscar } from '../util/lliscar.js';
 import { llegirPosicio, posicioGuardada, permisConcedit, distancia, formatDistancia } from '../util/geo.js';
 
 // L'estat es manté mentre l'app és oberta (en tornar d'una fitxa no es perd).
 const estat = { cerca: '', filtres: new Set(), ordre: null, avisUbicacio: '' };
+
+// Filtres. Les ciutats es decideixen per la ubicació: un punt és de la ciutat
+// el centre de la qual té més a prop, si és a menys de RADI_CIUTAT.
+const CIUTATS = {
+  TERRASSA: { lat: 41.5632, lon: 2.0089 },
+  SABADELL: { lat: 41.5463, lon: 2.1086 },
+};
+const RADI_CIUTAT = 8000; // metres
+const FILTRES = [...Object.keys(CIUTATS), 'GOLD'];
+
+function ciutatDe(p) {
+  const [nom, d] = Object.entries(CIUTATS)
+    .map(([nom, c]) => [nom, distancia(c, p)])
+    .sort((a, b) => a[1] - b[1])[0];
+  return d <= RADI_CIUTAT ? nom : null;
+}
 
 const ORDRES = { aprop: 'A prop', recents: 'Recents', nom: 'Nom' };
 
@@ -69,7 +85,7 @@ export async function render() {
     }, text)));
 
   const xips = h('div', { class: 'xips xips-desplacables' },
-    CONNECTORS.map((c) => h('button', {
+    FILTRES.map((c) => h('button', {
       class: 'xip', 'aria-pressed': String(estat.filtres.has(c)),
       onclick: (e) => {
         estat.filtres.has(c) ? estat.filtres.delete(c) : estat.filtres.add(c);
@@ -111,8 +127,11 @@ function capcalera(...extra) {
 
 function filtrar(punts) {
   const q = pla(estat.cerca.trim());
+  const ciutats = Object.keys(CIUTATS).filter((c) => estat.filtres.has(c));
   return punts.filter((p) =>
-    (!estat.filtres.size || p.connectors.some((c) => estat.filtres.has(c)))
+    // Ciutats: qualsevol de les marcades. GOLD: a més, ha de tenir medalla d'or.
+    (!ciutats.length || ciutats.includes(ciutatDe(p)))
+    && (!estat.filtres.has('GOLD') || p.medalla === 'or')
     && (!q || pla(`${p.nom} ${p.operador} ${p.adreca} ${p.observacions}`).includes(q)));
 }
 
@@ -128,6 +147,7 @@ function fila({ p, d }) {
     ? h('img', { alt: '', 'data-foto': primera, src: urls.get(primera) })
     : h('span', { class: 'mini-buida' }, '⚡');
   const detalls = [...p.connectors, p.potenciaKw ? `${ambComa(p.potenciaKw)} kW` : null].filter(Boolean).join(' · ');
+  const medalla = MEDALLES[p.medalla];
   return h('li', { class: 'fila-lliscant' },
     h('a', { href: `#/carrega/${p.id}`, class: 'accio-registrar', tabindex: '-1' }, '⚡ Registrar'),
     h('a', { href: `#/punt/${p.id}`, class: 'fila' },
@@ -135,6 +155,7 @@ function fila({ p, d }) {
       h('span', { class: 'fila-cos' },
         h('span', { class: 'fila-nom' }, h('i', { class: `estat-punt e-${p.estat}`, title: p.estat }), p.nom),
         h('span', { class: 'fila-sub' }, detalls || p.operador || '—')),
+      medalla ? h('span', { class: 'fila-medalla', role: 'img', 'aria-label': `Medalla ${medalla.nom}`, title: medalla.descripcio }, medalla.icona) : null,
       d != null ? h('span', { class: 'fila-dist' }, formatDistancia(d)) : null));
 }
 

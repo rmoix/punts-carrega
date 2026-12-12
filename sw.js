@@ -1,6 +1,6 @@
 // Service worker: serveix primer la memòria cau perquè l'app s'obri sense xarxa.
 // Per publicar una actualització cal pujar VERSIO.
-const VERSIO = 'v5';
+const VERSIO = 'v7';
 const CACHE = `app-${VERSIO}`;
 
 const FITXERS = [

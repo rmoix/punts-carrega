@@ -1,5 +1,5 @@
 // Nou punt (#/nou) i edició (#/editar/:id).
-import { getPunt, fotosDePunt, totsPunts, desarPunt, esborrarPunt, normalitzar, CONNECTORS, ESTATS } from '../db.js';
+import { getPunt, fotosDePunt, totsPunts, desarPunt, esborrarPunt, normalitzar, CONNECTORS, ESTATS, MEDALLES } from '../db.js';
 import { h, avis, titol, noTrobat, araHora, numero, ambComa, tornar, preuAmbUnitat, UNITAT_PREU } from '../util/dom.js';
 import { llegirPosicio, coordsValides, extreureCoordenades, arrodonir } from '../util/geo.js';
 import { reduir, ferMini, aDataURL, deDataURL } from '../util/fotos.js';
@@ -164,21 +164,29 @@ export async function render({ id }) {
     },
   }, nom)));
 
-  // 5. Estat (tornar a tocar l'opció marcada la desmarca: queda «desconegut») i valoració
-  const botonsEstat = Object.entries(ESTATS).filter(([valor]) => valor !== 'desconegut').map(([valor, text]) => h('button', {
-    'aria-pressed': String(c.estat === valor), 'data-valor': valor,
-    onclick: () => {
-      c.estat = c.estat === valor ? 'desconegut' : valor;
-      botonsEstat.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.valor === c.estat)));
-      desarEsborrany();
-    },
-  }, text));
-
-  const estrelles = h('div', { class: 'estrelles', role: 'group', 'aria-label': 'Valoració' });
-  const pintarEstrelles = () => estrelles.replaceChildren(...[1, 2, 3, 4, 5].map((n) => h('button', {
-    'aria-label': `${n} de 5`, 'aria-pressed': String((c.valoracio ?? 0) >= n),
-    onclick: () => { c.valoracio = c.valoracio === n ? null : n; pintarEstrelles(); desarEsborrany(); },
-  }, (c.valoracio ?? 0) >= n ? '★' : '☆')));
+  // 5. Estat i medalla: botons segmentats amb una sola opció marcada
+  const segment = (opcions, clau, etiqueta, classe) => {
+    const botons = opcions.map(([valor, text]) => h('button', {
+      'aria-pressed': String(c[clau] === valor), 'data-valor': valor ?? '',
+      onclick: () => {
+        c[clau] = valor;
+        botons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.valor === (valor ?? ''))));
+        pintarMedalla();
+        desarEsborrany();
+      },
+    }, text));
+    return h('div', { class: `segment ${classe}`, role: 'group', 'aria-label': etiqueta }, botons);
+  };
+  const segEstat = segment(Object.entries(ESTATS), 'estat', 'Estat', 'segment-estat');
+  const segMedalla = segment([
+    ['or', `${MEDALLES.or.icona} Or`], ['plata', `${MEDALLES.plata.icona} Plata`],
+    [null, 'Cap'], ['paperera', `${MEDALLES.paperera.icona} Paperera`],
+  ], 'medalla', 'Medalla', 'segment-medalla');
+  const ajudaMedalla = h('p', { class: 'suau' });
+  const pintarMedalla = () => {
+    const m = MEDALLES[c.medalla];
+    ajudaMedalla.textContent = m ? `${m.nom}: ${m.descripcio.toLowerCase()}.` : 'Punt normal, sense medalla.';
+  };
 
   // 6. Suggeriments d'operador
   const operadors = [...new Set(totsElsPunts.map((p) => p.operador.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ca'));
@@ -207,7 +215,7 @@ export async function render({ id }) {
         connectors: CONNECTORS.filter((x) => c.connectors.includes(x)),
         potenciaKw: numero(c.potenciaKw),
         estat: c.estat,
-        valoracio: c.valoracio,
+        medalla: c.medalla,
         fotos: meu.fotos.map((f) => f.id),
         creat: meu.original?.creat ?? ara,
         actualitzat: ara,
@@ -269,21 +277,21 @@ export async function render({ id }) {
       h('section', { class: 'targeta' },
         camp('Nom', campText('nom', { placeholder: `Punt ${araHora()}`, autocomplete: 'off', enterkeyhint: 'done' })),
         grup('Connectors', xips),
-        camp('Potència (kW)', campText('potenciaKw', { inputmode: 'decimal', placeholder: 'p. ex. 150' }))),
+        camp('Potència teòrica (kW)', campText('potenciaKw', { inputmode: 'decimal', placeholder: 'p. ex. 150' }))),
       id ? h('section', { class: 'targeta' }, h('h2', {}, 'Actualitzar localització'), ubiText, ubiAvis, botoLlegir) : null,
       h('section', { class: 'targeta' },
-        grup('Estat', h('div', { class: 'segment segment-estat', role: 'group', 'aria-label': 'Estat' }, botonsEstat)),
-        grup('Valoració', estrelles)),
+        grup('Estat', segEstat),
+        grup('Medalla', segMedalla, ajudaMedalla)),
       h('section', { class: 'targeta' },
         camp('Operador', campText('operador', { list: 'operadors', autocomplete: 'off' }), datalist),
         camp(`Preu (${UNITAT_PREU})`, campText('preu', { inputmode: 'decimal', placeholder: 'p. ex. 0,28' })),
-        camp('Observacions', h('textarea', { rows: 7, value: c.observacions, placeholder: 'Plaça, horari, app necessària…', oninput: (e) => { c.observacions = e.target.value; desarEsborrany(); } }))),
+        camp('Notes', h('textarea', { rows: 7, value: c.observacions, placeholder: 'Plaça, horari, app necessària…', oninput: (e) => { c.observacions = e.target.value; desarEsborrany(); } }))),
       id ? h('button', { class: 'boto boto-perill boto-ample', onclick: esborrar }, 'Esborrar punt') : null),
     h('div', { class: 'peu-fix' }, h('button', { class: 'boto', onclick: cancel }, 'Cancel·lar'), botoDesar));
 
   pintarUbi();
   pintarFotos();
-  pintarEstrelles();
+  pintarMedalla();
   // En un punt nou es demana la ubicació de seguida (si l'esborrany no en tenia).
   if (!id && !coordsValides(numero(c.lat), numero(c.lon))) llegirUbi({ maxEdat: 30000 });
   return form;

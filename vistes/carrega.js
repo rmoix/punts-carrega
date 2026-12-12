@@ -1,6 +1,6 @@
 // Registrar (#/carrega/:punt) o editar (#/carrega/:punt/:carrega) una càrrega:
-// captura de l'app + OCR + dades + estat del punt.
-import { getPunt, desarPunt, getCarrega, desarCarrega, esborrarCarrega, carreguesDePunt, ESTATS } from '../db.js';
+// captura de l'app + OCR + dades.
+import { getPunt, desarPunt, getCarrega, desarCarrega, esborrarCarrega, carreguesDePunt } from '../db.js';
 import { h, avis, titol, peu, noTrobat, numero, ambComa, enrere, avui } from '../util/dom.js';
 import { reduirCaptura } from '../util/fotos.js';
 import { llegirText, extreureDades, llegirDurada, derivades, formatEuros, formatKw } from '../util/carregues.js';
@@ -33,18 +33,7 @@ export async function render({ id, id2 }) {
   const preu = camp('Preu total (€)', text(original?.preu), { placeholder: 'p. ex. 11,49' });
   const durada = camp('Temps (h:mm o minuts)', original?.duradaMin != null ? formatDuradaCamp(original.duradaMin) : '', { inputmode: 'text', placeholder: 'p. ex. 0:41' });
   const potencia = camp('Potència mitjana (kW)', text(original?.potenciaKw), { placeholder: 'p. ex. 34' });
-  const nota = h('textarea', { rows: 3, class: 'nota-curta', placeholder: 'Nota opcional', value: original?.nota ?? '' });
   const calcul = h('p', { class: 'suau' });
-
-  // Estat del punt en aquesta càrrega. Tornar a tocar el marcat el desmarca.
-  let estat = original ? (original.estat ?? null) : 'funciona';
-  const botonsEstat = ['funciona', 'parcial', 'no-funciona'].map((valor) => h('button', {
-    'aria-pressed': String(estat === valor), 'data-valor': valor,
-    onclick: () => {
-      estat = estat === valor ? null : valor;
-      botonsEstat.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.valor === estat)));
-    },
-  }, ESTATS[valor]));
 
   function valors() {
     return {
@@ -134,13 +123,13 @@ export async function render({ id, id2 }) {
     try {
       const ara = new Date().toISOString();
       const carrega = {
-        ...original, id: original?.id ?? crypto.randomUUID(), puntId: id, ...v, estat,
+        ...original, id: original?.id ?? crypto.randomUUID(), puntId: id, ...v,
         data: data.value ? new Date(data.value).toISOString() : ara,
-        nota: nota.value.trim(), textOcr: registre.textOcr, captura: registre.captura,
+        textOcr: registre.textOcr, captura: registre.captura,
         creat: original?.creat ?? ara, actualitzat: ara,
       };
       await desarCarrega(carrega);
-      await actualitzarEstatPunt(p, carrega);
+      await actualitzarDarreraVisita(p, carrega);
       enrere(`#/punt/${id}`);
       avis(original ? 'Càrrega desada' : 'Càrrega registrada');
     } catch (err) {
@@ -172,11 +161,8 @@ export async function render({ id, id2 }) {
         original ? null : h('p', { class: 'suau' }, 'Fes una foto o tria una captura de pantalla de l\'app de l\'operador amb el resum de la càrrega.'),
         botoCaptura, inFitxer, imatge, estatOcr, detallsOcr),
       h('section', { class: 'targeta' },
-        h('div', { class: 'camp' }, h('span', { class: 'camp-etiqueta' }, 'Estat del punt'),
-          h('div', { class: 'segment segment-estat', role: 'group', 'aria-label': 'Estat del punt' }, botonsEstat)),
         h('label', { class: 'camp' }, h('span', { class: 'camp-etiqueta' }, 'Data i hora'), data),
-        energia.el, preu.el, durada.el, potencia.el, calcul,
-        h('label', { class: 'camp' }, h('span', { class: 'camp-etiqueta' }, 'Nota'), nota)),
+        energia.el, preu.el, durada.el, potencia.el, calcul),
       original ? h('button', { class: 'boto boto-perill boto-ample', onclick: esborrar }, 'Esborrar càrrega') : null),
     peu(h('button', { class: 'boto', onclick: () => enrere(`#/punt/${id}`) }, 'Cancel·lar'), botoDesar));
 }
@@ -186,12 +172,11 @@ export function destroy() {
   urlCaptura = null;
 }
 
-// L'estat de la càrrega més recent passa a ser l'estat del punt
-async function actualitzarEstatPunt(p, carrega) {
-  if (!carrega.estat) return;
+// La data de la càrrega més recent passa a ser la darrera visita del punt
+async function actualitzarDarreraVisita(p, carrega) {
   const [mesRecent] = await carreguesDePunt(p.id);
   if (mesRecent?.id !== carrega.id) return;
-  await desarPunt({ ...p, estat: carrega.estat, darreraVisita: avui(new Date(carrega.data)), actualitzat: new Date().toISOString() });
+  await desarPunt({ ...p, darreraVisita: avui(new Date(carrega.data)), actualitzat: new Date().toISOString() });
 }
 
 // Minuts → «0:41» per al camp de text

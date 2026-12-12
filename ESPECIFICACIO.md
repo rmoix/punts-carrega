@@ -122,8 +122,9 @@ Base de dades IndexedDB `punts-carrega`, **versió 2**, amb tres magatzems (`car
   potenciaKw: 150,          // número o null
   preu: "0,28 €/kWh",       // es teclegen només els números; si és un número, s'hi afegeix « €/kWh»
   acces: "public",          // "public" | "clients" | "privat"
-  estat: "funciona",        // "funciona" | "parcial" | "no-funciona" | "desconegut" (= cap marcat)
-  valoracio: 4,             // 1–5 o null
+  estat: "funciona",        // "funciona" | "no-funciona" | "desconegut" (els «parcial» antics es llegeixen com a «funciona»)
+  medalla: "or",            // "or" (barat i potent) | "plata" (barat) | "paperera" (car i poc potent) | null (normal); es posa a mà
+  valoracio: 4,             // antic (1–5 o null), sense interfície des de la v6
   observacions: "Al -1, plaça 23. Cal app pròpia.",
   fotos: ["f1…", "f2…"],    // ids del magatzem `fotos`; la primera és la portada
   creat: "2026-12-12T10:31:00.000Z",
@@ -136,7 +137,7 @@ Base de dades IndexedDB `punts-carrega`, **versió 2**, amb tres magatzems (`car
 **Connectors (llista tancada, xips seleccionables):** `CCS2`, `TYPE 2`, `CHAdeMO`, `Schuko`, `Tesla`, `Altres`.
 En llegir, `Tipus 2` (nom antic) es converteix en `TYPE 2`.
 
-**Camps sense interfície:** `adreca`, `acces`, `visites` (substituïdes per les càrregues) i el `text` de les fotos ja no es mostren ni s'editen. Es conserven a les dades i a les còpies (no s'esborra mai un camp), però els punts nous els deixen buits.
+**Camps sense interfície:** `adreca`, `acces`, `valoracio` (substituïda per la medalla), `visites` (substituïdes per les càrregues) i el `text` de les fotos ja no es mostren ni s'editen. Es conserven a les dades i a les còpies (no s'esborra mai un camp), però els punts nous els deixen buits.
 
 **Índexs:** `actualitzat` (per ordenar per data).
 
@@ -166,12 +167,10 @@ Les fotos van en un magatzem separat perquè carregar la llista sigui ràpid: no
   id: "c1…",
   puntId: "b3f1…",
   data: "2026-12-12T10:31:00.000Z",   // quan es va carregar (editable)
-  estat: "funciona",       // estat del punt en aquesta càrrega: "funciona" | "parcial" | "no-funciona" | null
   energiaKwh: 23.45,       // número o null
   preu: 11.49,             // € totals, número o null
   duradaMin: 41.2,         // minuts, número o null
   potenciaKw: 34.2,        // potència mitjana, número o null
-  nota: "",
   textOcr: "…",            // text reconegut tal qual, per poder afinar l'extracció
   captura: Blob,           // image/jpeg, costat llarg ≤ 2000 px, qualitat 0.8 (o null)
   creat: "…",
@@ -179,7 +178,7 @@ Les fotos van en un magatzem separat perquè carregar la llista sigui ràpid: no
 }
 ```
 
-L'estat de la càrrega **més recent** (per `data`) passa a ser l'`estat` del punt, i la seva data, la `darreraVisita`.
+La data de la càrrega **més recent** (per `data`) passa a ser la `darreraVisita` del punt. Les càrregues antigues poden tenir `estat` i `nota`: es conserven però ja no es mostren (des de la v6 l'estat només es marca al punt i les notes només hi són al punt).
 
 **Índexs:** `puntId`. Esborrar un punt esborra també les seves càrregues.
 Es calculen al vol (no es desen): preu per kWh = `preu / energiaKwh`, i potència mitjana = `energiaKwh / hores` quan no se'n té la llegida.
@@ -196,10 +195,10 @@ Una sola columna, pensada per a l'iPhone Air en vertical. S'usa amb el polze: el
 
 ### 6.1 Llista (`#/`)
 - Capçalera fixa amb el títol i un camp de **cerca**, que filtra per nom, operador, adreça i observacions.
-- **Xips de filtre** per connector (per exemple, només els CCS2).
+- **Xips de filtre:** «TERRASSA», «SABADELL» i «GOLD». Un punt és d'una ciutat si el centre d'aquesta és el més proper i és a menys de 8 km (es calcula amb les coordenades; els centres són a `CIUTATS` de `vistes/llista.js`). Si es marquen les dues ciutats, surten els punts de qualsevol de les dues. «GOLD» mostra només els punts amb medalla d'or i es combina amb les ciutats (p. ex. TERRASSA + GOLD = els d'or de Terrassa).
 - **Ordenació:** «A prop» (per defecte si hi ha ubicació), «Recents» o «Nom».
   - «A prop» demana la ubicació un cop i mostra la distància a cada fila («350 m», «12 km»).
-- Cada fila mostra la miniatura de la foto de portada, el nom, els connectors, la potència, la distància i un punt de color segons l'estat.
+- Cada fila mostra la miniatura de la foto de portada, el nom, els connectors, la potència, la distància, un punt de color segons l'estat i, a la dreta, la icona gran de la medalla (🥇, 🥈 o 🗑️) si en té.
 - **Botó flotant «＋»** a baix a la dreta, que obre el formulari nou, i botó **⚙︎** a baix a l'esquerra per als ajustos.
 - Botó **«🗺 Mapa»** a baix al centre.
 - **Lliscar una fila de dreta a esquerra** mostra el botó verd «⚡ Registrar» (com a Mail de l'iOS). Un lliscament llarg (més del 55 % de l'amplada) obre directament el registre de càrrega. Tocar una fila oberta la tanca. Sota la llista, una línia ho explica.
@@ -210,9 +209,9 @@ A dalt no hi ha cap botó: l'iOS desenfoca la franja de sota la barra d'estat i 
 
 ### 6.2 Fitxa (`#/punt/:id`)
 - Carrusel de fotos amb `scroll-snap`, començant per la portada. En tocar una foto s'obre a pantalla completa.
-- Nom i línia de resum: estat (si no és «desconegut»), estrelles i distància.
-- **Càrregues:** totals del punt (nombre, kWh, €), botó «＋ Registrar» i historial (de la més recent a la més antiga). Cada fila mostra la miniatura de la captura, el punt de color de l'estat, la data i hora, kWh, €, temps, potència mitjana (o «≈» calculada) i €/kWh. Tocar la fila obre l'edició de la càrrega; tocar la miniatura obre la captura a pantalla completa.
-- Les dades en blocs (connectors, potència, operador, preu, coordenades, observacions). Els camps buits no es mostren.
+- Nom i línia de resum: insígnia de la medalla (si en té) i línia de resum amb l'estat (si no és «desconegut») i la distància.
+- **Càrregues:** totals del punt (nombre, kWh, €), botó «＋ Registrar» i historial (de la més recent a la més antiga). Cada fila mostra la miniatura de la captura, la data i hora, kWh, €, temps, potència mitjana (o «≈» calculada) i €/kWh. Tocar la fila obre l'edició de la càrrega; tocar la miniatura obre la captura a pantalla completa.
+- Les dades en blocs (connectors, potència teòrica, operador, preu, coordenades, notes). Els camps buits no es mostren.
 - A baix, «‹ Punts» i «Editar». No hi ha enllaços a aplicacions de mapes.
 - Al peu, la data de creació.
 
@@ -221,10 +220,10 @@ Ordre pensat per omplir-lo ràpid allà mateix:
 1. **Ubicació (només a `#/nou`):** es demana automàticament. Es mostra «41.47312, 2.08561 · ±12 m» amb un botó «Tornar a llegir». Les coordenades també es poden editar a mà.
 2. **Fotos:** botó «Afegir foto», que obre la càmera o la galeria. Les fotos es redueixen de seguida i se'n mostren les miniatures. Cada una té «☆ Portada» (la passa a primera posició) i «✕» (l'esborra).
 3. **Nom** (obligatori; per defecte «Punt AAAA-MM-DD HH:MM» si es deixa buit).
-4. **Connectors** (xips) i **potència** (teclat numèric, `inputmode="decimal"`).
+4. **Connectors** (xips) i **potència teòrica** (teclat numèric, `inputmode="decimal"`).
    - **A l'edició, a continuació: bloc «Actualitzar localització»** amb les coordenades desades i el botó «📍 Actualitzar amb la posició actual». Primer demana confirmació per sobreescriure-les, després llegeix el GPS (l'iOS demana permís si cal) i les substitueix. Es desa en tocar «Desar». A l'edició no hi ha el bloc d'ubicació amb camps manuals.
-5. **Estat** (3 botons segmentats: Funciona, Parcial, No funciona; tornar a tocar el marcat el desmarca) i **valoració** (estrelles).
-6. Operador, preu (`inputmode="decimal"`, en €/kWh) i observacions (`<textarea>` gran).
+5. **Estat** (3 botons segmentats: Funciona, No funciona, Desconegut) i **medalla** (4 botons: 🥇 Or = barat i potent, 🥈 Plata = barat, Cap = normal, 🗑️ Paperera = car i poc potent; a sota s'explica la triada).
+6. Operador, preu (`inputmode="decimal"`, en €/kWh) i notes (`<textarea>` gran; és l'únic camp de notes de l'app).
 7. Botons **«Cancel·lar»** i **«Desar»** fixos a baix. A l'edició hi ha també «Esborrar punt», amb confirmació.
 
 Regles:
@@ -243,7 +242,7 @@ Regles:
 ### 6.6 Mapa (`#/mapa`)
 - Leaflet 1.9.4 des de cdnjs, amb `integrity` (SRI) i `crossorigin`, i tessel·les d'OpenStreetMap amb l'atribució visible. **Només es carrega en obrir aquesta pantalla** i no és a la memòria cau del service worker. Sense connexió, la pantalla diu que el mapa necessita xarxa; la resta de l'app continua funcionant offline.
 - Per què Leaflet: dibuixar un mapa de tessel·les amb zoom i desplaçament tàctil a mà seria molt més codi que l'app sencera. Són uns 42 KB amb gzip, que només es baixen quan s'obre el mapa.
-- Cada punt és un cercle del color del seu estat. En tocar-lo s'obre un globus amb el nom, els connectors, la potència, l'estat i «Veure fitxa».
+- Cada punt és un cercle del color del seu estat. En tocar-lo s'obre un globus amb el nom, els connectors, la potència, l'estat i «Veure fitxa»; si té medalla, la icona surt davant del nom.
 - La posició actual es mostra com un punt blau. Botó «◎ On sóc» a la barra de baix.
 - En tema fosc, les tessel·les s'inverteixen amb un filtre CSS.
 
@@ -252,7 +251,7 @@ S'hi arriba lliscant una fila de la llista o des de la fitxa («＋ Registrar»)
 1. **Captura:** botó «📷 Afegir foto o captura» (càmera o galeria). La imatge es redueix (≤ 2000 px) i es passa per OCR.
 2. **OCR:** Tesseract.js 5.1.1 des de jsDelivr, amb SRI, i dades de català i castellà (~2,7 MB). Es carrega només en triar una captura. El reconeixement es fa al dispositiu (WebAssembly): la imatge no surt mai de l'iPhone. Cal connexió la primera vegada; després la llibreria guarda les dades d'idioma.
 3. **Extracció** (`extreureDades` a `util/carregues.js`): per línies, busca números amb unitat (kWh, kW, €, h:mm:ss, «1 h 5 min», «45 min») i els puntua segons les etiquetes properes (energia/consum, mitjana/media, total/import, durada/temps…). Exclou preus unitaris (€/kWh) i penalitza «màxima». El format h:mm només es fa servir amb etiqueta, per no confondre'l amb l'hora de la barra d'estat. **És una heurística preparada per afinar amb captures reals:** el text reconegut es mostra («Text reconegut») i es desa a cada càrrega.
-4. **Camps:** estat del punt (Funciona per defecte en una càrrega nova; tornar a tocar el marcat el desmarca), data i hora, energia (kWh), preu total (€), temps (h:mm o minuts), potència mitjana (kW) i nota. Els que ha omplert l'OCR surten en verd fins que s'editen. A sota es mostra el preu per kWh i la potència mitjana calculada.
+4. **Camps:** data i hora, energia (kWh), preu total (€), temps (h:mm o minuts), potència mitjana (kW). No hi ha ni estat ni nota: es marquen al punt. Els que ha omplert l'OCR surten en verd fins que s'editen. A sota es mostra el preu per kWh i la potència mitjana calculada.
 5. Cal almenys energia, preu o temps. «Desar» i «Cancel·lar» tornen a la pantalla d'on es venia.
 6. A l'edició es pot canviar la captura (es torna a llegir amb OCR) i hi ha «Esborrar càrrega», amb confirmació.
 7. Sense connexió o si l'OCR falla, les dades s'entren a mà.
@@ -310,7 +309,7 @@ const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
 
 ### 7.6 Estil
 - Tokens de color a `:root`, amb tema fosc automàtic (`prefers-color-scheme`).
-- Color d'accent verd elèctric (per exemple `#1fb877`). Estats: verd (funciona), groc (parcial), vermell (no funciona), gris (desconegut).
+- Color d'accent verd elèctric (per exemple `#1fb877`). Estats: verd (funciona), vermell (no funciona), gris (desconegut).
 - Targetes arrodonides (`border-radius: 14px`) i àrees tàctils de 44 px com a mínim.
 
 ---

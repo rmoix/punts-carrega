@@ -1,13 +1,13 @@
 // Mapa amb tots els punts (Leaflet + OpenStreetMap). Només funciona amb connexió:
 // la llibreria i les tessel·les es carreguen de la xarxa i només en aquesta pantalla.
-import { totsPunts, ESTATS } from '../db.js';
+import { totsPunts, ESTATS, MEDALLES } from '../db.js';
 import { h, peu, botoTornar, ambComa } from '../util/dom.js';
 import { llegirPosicio, posicioGuardada } from '../util/geo.js';
 
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/';
 const SRI_JS = 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH';
 const SRI_CSS = 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H';
-const COLORS = { funciona: '#1fb877', parcial: '#f2b600', 'no-funciona': '#e5484d', desconegut: '#9aa0a8' };
+const COLORS = { funciona: '#1fb877', 'no-funciona': '#e5484d', desconegut: '#9aa0a8' };
 
 let mapa = null;
 let leaflet = null;
@@ -88,7 +88,7 @@ export function destroy() {
 function popup(p) {
   const detalls = [...p.connectors, p.potenciaKw ? `${ambComa(p.potenciaKw)} kW` : null].filter(Boolean).join(' · ');
   return h('div', { class: 'mapa-popup' },
-    h('strong', {}, p.nom),
+    h('strong', {}, MEDALLES[p.medalla] ? `${MEDALLES[p.medalla].icona} ` : '', p.nom),
     detalls ? h('span', {}, detalls) : null,
     p.estat !== 'desconegut' ? h('span', {}, ESTATS[p.estat]) : null,
     h('a', { href: `#/punt/${p.id}`, class: 'boto boto-primari boto-petit' }, 'Veure fitxa'));

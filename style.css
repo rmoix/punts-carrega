@@ -84,7 +84,6 @@ button:disabled { opacity: .4; }
 .segment button { flex: 1; min-width: 0; min-height: 38px; padding: 0 2px; border: 0; border-radius: 9px; background: none; font-size: 15px; white-space: nowrap; }
 .segment [aria-pressed=true] { background: var(--sup); font-weight: 600; box-shadow: 0 1px 3px #0003; }
 .segment-estat [aria-pressed=true][data-valor=funciona] { background: var(--accent); color: #fff; }
-.segment-estat [aria-pressed=true][data-valor=parcial] { background: var(--groc); color: #111; }
 .segment-estat [aria-pressed=true][data-valor=no-funciona] { background: var(--perill); color: #fff; }
 
 /* Llista */
@@ -100,7 +99,6 @@ button:disabled { opacity: .4; }
 .llista-info { text-align: center; padding: 4px 16px; }
 .estat-punt { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--gris); }
 .e-funciona { background: var(--accent); }
-.e-parcial { background: var(--groc); }
 .e-no-funciona { background: var(--perill); }
 .fab-ajustos {
   position: fixed; z-index: 6; left: calc(20px + env(safe-area-inset-left)); bottom: calc(26px + var(--baix));
@@ -126,7 +124,12 @@ button:disabled { opacity: .4; }
 .comptador { margin-left: auto; }
 .fitxa-nom { font-size: 26px; }
 .fitxa-estat { color: var(--suau); }
-.estrelles-text { color: var(--groc); }
+.medalla { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0; padding: 4px 12px 4px 6px; border-radius: 999px; font-weight: 600; background: var(--sup-2); }
+.medalla span { font-size: 22px; }
+.medalla-or { background: color-mix(in srgb, #f2b600 25%, var(--sup)); }
+.medalla-plata { background: color-mix(in srgb, #9aa0a8 30%, var(--sup)); }
+.medalla-paperera { background: color-mix(in srgb, var(--perill) 18%, var(--sup)); }
+.fila-medalla { flex: none; font-size: 30px; line-height: 1; }
 .fitxa-peu { font-size: 14px; text-align: center; color: var(--suau); }
 .text-llarg { white-space: pre-wrap; }
 .blocs { margin: 0; background: var(--sup); border-radius: var(--radi); box-shadow: var(--ombra); }
@@ -156,9 +159,6 @@ button:disabled { opacity: .4; }
 .foto-botons .perill { flex: 0 0 52px; color: var(--perill); }
 .foto-botons .portada { font-size: 15px; font-weight: 600; color: var(--suau); }
 .foto-botons .portada[aria-pressed=true] { color: var(--text); background: color-mix(in srgb, var(--groc) 35%, var(--sup-2)); }
-.estrelles { display: flex; gap: 4px; }
-.estrelles button { width: 44px; height: 44px; padding: 0; border: 0; background: none; font-size: 30px; color: var(--gris); }
-.estrelles [aria-pressed=true] { color: var(--groc); }
 
 /* Avís flotant */
 .avis-flotant {
@@ -194,7 +194,6 @@ button:disabled { opacity: .4; }
 .carrega-data { font-size: 14px; color: var(--suau); }
 .carrega-xifres { font-weight: 600; }
 .carrega-fletxa { flex: none; font-size: 24px; color: var(--suau); }
-textarea.nota-curta { min-height: 90px; }
 
 /* Lliscar una fila per registrar una càrrega */
 .fila-lliscant { position: relative; }
