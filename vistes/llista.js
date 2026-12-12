@@ -1,6 +1,7 @@
 // Pantalla principal: cerca, filtres per connector, ordenació i llista.
 import { totsPunts, getFoto, CONNECTORS } from '../db.js';
 import { h, pla, ambComa } from '../util/dom.js';
+import { activarLliscar } from '../util/lliscar.js';
 import { llegirPosicio, posicioGuardada, permisConcedit, distancia, formatDistancia } from '../util/geo.js';
 
 // L'estat es manté mentre l'app és oberta (en tornar d'una fitxa no es perd).
@@ -27,6 +28,7 @@ export async function render() {
   if (!estat.ordre) estat.ordre = posicioGuardada() || await permisConcedit() ? 'aprop' : 'recents';
 
   const ul = h('ul', { class: 'llista' });
+  activarLliscar(ul);
   const info = h('p', { class: 'llista-info suau' });
   observador = new IntersectionObserver(carregarMinis, { rootMargin: '300px' });
 
@@ -39,7 +41,8 @@ export async function render() {
     ul.replaceChildren(...files.map(fila));
     ul.querySelectorAll('img[data-foto]').forEach((img) => observador.observe(img));
     info.textContent = estat.avisUbicacio
-      || (files.length === punts.length ? `${punts.length} punts` : `${files.length} de ${punts.length} punts`);
+      || (files.length === punts.length ? `${punts.length} punts` : `${files.length} de ${punts.length} punts`)
+        + ' · llisca un punt cap a l\'esquerra per registrar una càrrega';
   };
 
   const demanarUbicacio = async () => {
@@ -125,7 +128,8 @@ function fila({ p, d }) {
     ? h('img', { alt: '', 'data-foto': primera, src: urls.get(primera) })
     : h('span', { class: 'mini-buida' }, '⚡');
   const detalls = [...p.connectors, p.potenciaKw ? `${ambComa(p.potenciaKw)} kW` : null].filter(Boolean).join(' · ');
-  return h('li', {},
+  return h('li', { class: 'fila-lliscant' },
+    h('a', { href: `#/carrega/${p.id}`, class: 'accio-registrar', tabindex: '-1' }, '⚡ Registrar'),
     h('a', { href: `#/punt/${p.id}`, class: 'fila' },
       h('span', { class: 'mini' }, mini),
       h('span', { class: 'fila-cos' },

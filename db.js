@@ -1,6 +1,6 @@
 // Embolcall mínim d'IndexedDB. Tot l'accés a la base de dades passa per aquí.
 const NOM_DB = 'punts-carrega';
-const VERSIO_DB = 1;
+const VERSIO_DB = 2;
 
 export const CONNECTORS = ['CCS2', 'TYPE 2', 'CHAdeMO', 'Schuko', 'Tesla', 'Altres'];
 export const ESTATS = { funciona: 'Funciona', parcial: 'Parcial', 'no-funciona': 'No funciona', desconegut: 'Desconegut' };
@@ -21,7 +21,11 @@ export function obrir() {
           const fotos = db.createObjectStore('fotos', { keyPath: 'id' });
           fotos.createIndex('puntId', 'puntId');
         }
-        // case 1: aquí anirà la migració a la versió 2
+        // falls through
+        case 1:
+          // v2: registre de càrregues (amb la captura de pantalla de l'app de l'operador)
+          db.createObjectStore('carregues', { keyPath: 'id' }).createIndex('puntId', 'puntId');
+        // case 2: aquí anirà la migració a la versió 3
       }
     };
     req.onsuccess = () => {
@@ -88,9 +92,11 @@ export async function desarPunt(punt, fotos = [], esborrades = []) {
 
 export async function esborrarPunt(id) {
   const db = await obrir();
-  const tx = db.transaction(['punts', 'fotos'], 'readwrite');
-  const mf = tx.objectStore('fotos');
-  mf.index('puntId').getAllKeys(id).onsuccess = (e) => e.target.result.forEach((k) => mf.delete(k));
+  const tx = db.transaction(['punts', 'fotos', 'carregues'], 'readwrite');
+  for (const nom of ['fotos', 'carregues']) {
+    const m = tx.objectStore(nom);
+    m.index('puntId').getAllKeys(id).onsuccess = (e) => e.target.result.forEach((k) => m.delete(k));
+  }
   tx.objectStore('punts').delete(id);
   return final(tx);
 }
@@ -109,21 +115,39 @@ export async function totesFotos() {
 
 export async function comptar() {
   const db = await obrir();
-  const tx = db.transaction(['punts', 'fotos']);
-  const [punts, fotos] = await Promise.all([
-    peticio(tx.objectStore('punts').count()),
-    peticio(tx.objectStore('fotos').count()),
-  ]);
-  return { punts, fotos };
+  const tx = db.transaction(['punts', 'fotos', 'carregues']);
+  const [punts, fotos, carregues] = await Promise.all(
+    ['punts', 'fotos', 'carregues'].map((nom) => peticio(tx.objectStore(nom).count())));
+  return { punts, fotos, carregues };
+}
+
+// Càrregues: { id, puntId, data, duradaMin, energiaKwh, preu, potenciaKw, nota, textOcr, captura, creat }
+export async function carreguesDePunt(puntId) {
+  const llista = await peticio((await magatzem('carregues')).index('puntId').getAll(puntId));
+  return llista.sort((a, b) => b.data.localeCompare(a.data));
+}
+
+export async function totesCarregues() {
+  return peticio((await magatzem('carregues')).getAll());
+}
+
+export async function desarCarrega(c) {
+  return peticio((await magatzem('carregues', 'readwrite')).put(c));
+}
+
+export async function esborrarCarrega(id) {
+  return peticio((await magatzem('carregues', 'readwrite')).delete(id));
 }
 
 // Importació d'una còpia en una sola transacció.
-export async function importar({ punts, fotos, esborrar = [], substituir = false }) {
+export async function importar({ punts, fotos, carregues = [], esborrar = [], substituir = false }) {
   const db = await obrir();
-  const tx = db.transaction(['punts', 'fotos'], 'readwrite');
+  const tx = db.transaction(['punts', 'fotos', 'carregues'], 'readwrite');
   const mp = tx.objectStore('punts');
   const mf = tx.objectStore('fotos');
-  if (substituir) { mp.clear(); mf.clear(); }
+  const mc = tx.objectStore('carregues');
+  if (substituir) { mp.clear(); mf.clear(); mc.clear(); }
+  carregues.forEach((c) => mc.put(c));
   esborrar.forEach((id) => mf.delete(id));
   punts.forEach((p) => mp.put(p));
   fotos.forEach((f) => mf.put(f));

@@ -88,4 +88,3 @@ export function extreureCoordenades(text) {
 
 // Google Maps (enllaços universals: obren l'app si hi és, i si no, la web)
 export const enllacComArribar = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving`;
-export const enllacMapes = (p) => `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;

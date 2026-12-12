@@ -57,7 +57,17 @@ export async function render({ id }) {
       avis('Coordenades extretes de l\'enllaç');
     },
   });
-  const botoLlegir = h('button', { class: 'boto boto-petit', onclick: () => llegirUbi({ forcar: true }) }, 'Tornar a llegir');
+  // Punt nou: «Tornar a llegir». Edició: «Actualitzar localització», amb confirmació abans de sobreescriure.
+  const botoLlegir = id
+    ? h('button', { class: 'boto boto-ample', onclick: actualitzarUbi }, '📍 Actualitzar amb la posició actual')
+    : h('button', { class: 'boto boto-petit', onclick: () => llegirUbi({ forcar: true }) }, 'Tornar a llegir');
+
+  function actualitzarUbi() {
+    if (!confirm(`Vols substituir la localització desada (${c.lat}, ${c.lon}) per la posició on ets ara?`)) return;
+    llegirUbi({ forcar: true }).then((ok) => {
+      if (ok && st === meu) avis('Localització actualitzada. Toca Desar per guardar-la.');
+    });
+  }
 
   function posarCoords(lat, lon, precisio) {
     c.lat = String(lat);
@@ -78,13 +88,15 @@ export async function render({ id }) {
     ubiAvis.textContent = `Precisió baixa (±${c.precisio} m). Torna-la a llegir si pots.`;
   }
 
+  // Retorna una promesa que diu si s'ha pogut llegir la posició
   function llegirUbi(opcions) {
     pintarUbi('Buscant la ubicació…');
     botoLlegir.disabled = true;
     meu.lectura = llegirPosicio(opcions)
-      .then((pos) => { if (st === meu) posarCoords(pos.lat, pos.lon, pos.precisio); })
-      .catch((e) => { pintarUbi(); ubiAvis.hidden = false; ubiAvis.textContent = e.message; })
+      .then((pos) => { if (st === meu) posarCoords(pos.lat, pos.lon, pos.precisio); return true; })
+      .catch((e) => { pintarUbi(); ubiAvis.hidden = false; ubiAvis.textContent = e.message; return false; })
       .finally(() => { botoLlegir.disabled = false; meu.lectura = null; });
+    return meu.lectura;
   }
 
   // 2. Fotos
@@ -246,7 +258,7 @@ export async function render({ id }) {
   const form = h('form', { class: 'vista formulari', onsubmit: (e) => e.preventDefault(), novalidate: true },
     titol(id ? 'Editar punt' : 'Nou punt'),
     h('div', { class: 'contingut' },
-      h('section', { class: 'targeta' },
+      id ? null : h('section', { class: 'targeta' },
         h('div', { class: 'targeta-cap' }, h('h2', {}, 'Ubicació'), botoLlegir),
         ubiText, ubiAvis,
         h('div', { class: 'dues-col' }, inLat, inLon),
@@ -258,6 +270,7 @@ export async function render({ id }) {
         camp('Nom', campText('nom', { placeholder: `Punt ${araHora()}`, autocomplete: 'off', enterkeyhint: 'done' })),
         grup('Connectors', xips),
         camp('Potència (kW)', campText('potenciaKw', { inputmode: 'decimal', placeholder: 'p. ex. 150' }))),
+      id ? h('section', { class: 'targeta' }, h('h2', {}, 'Actualitzar localització'), ubiText, ubiAvis, botoLlegir) : null,
       h('section', { class: 'targeta' },
         grup('Estat', h('div', { class: 'segment segment-estat', role: 'group', 'aria-label': 'Estat' }, botonsEstat)),
         grup('Valoració', estrelles)),

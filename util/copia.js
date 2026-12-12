@@ -1,5 +1,5 @@
 // Exportar i importar còpies de seguretat en JSON (format a la secció 8 de l'especificació).
-import { totsPunts, totesFotos, importar } from '../db.js';
+import { totsPunts, totesFotos, totesCarregues, importar } from '../db.js';
 import { aDataURL, deDataURL, ferMini } from './fotos.js';
 import { avui } from './dom.js';
 
@@ -16,13 +16,16 @@ export function marcarExportat() {
 }
 
 export async function prepararCopia() {
-  const [punts, fotos] = await Promise.all([totsPunts(), totesFotos()]);
-  const dades = { app: APP, format: FORMAT, exportat: new Date().toISOString(), punts, fotos: [] };
+  const [punts, fotos, carregues] = await Promise.all([totsPunts(), totesFotos(), totesCarregues()]);
+  const dades = { app: APP, format: FORMAT, exportat: new Date().toISOString(), punts, fotos: [], carregues: [] };
   for (const f of fotos) {
     dades.fotos.push({
       id: f.id, puntId: f.puntId, text: f.text ?? '', ample: f.ample, alt: f.alt, creat: f.creat,
       gran: await aDataURL(f.gran),
     });
+  }
+  for (const c of carregues) {
+    dades.carregues.push({ ...c, captura: c.captura ? await aDataURL(c.captura) : null });
   }
   const nom = `${APP}-${avui()}.json`;
   return new File([JSON.stringify(dades)], nom, { type: 'application/json' });
@@ -88,6 +91,9 @@ export async function aplicarCopia(dades, { substituir = false, progres } = {}) 
       ample: f.ample, alt: f.alt, text: f.text ?? '', creat: f.creat ?? new Date().toISOString(),
     });
   }
-  await importar({ punts, fotos, esborrar, substituir });
-  return { punts: punts.length, fotos: fotos.length, ignorats: dades.punts.length - punts.length };
+  // `carregues` és opcional (còpies d'abans de la v4). Cada càrrega només es crea un cop: es fusiona per id.
+  const carregues = (dades.carregues ?? []).filter((c) => c?.id && c.puntId)
+    .map((c) => ({ ...c, captura: c.captura ? deDataURL(c.captura) : null }));
+  await importar({ punts, fotos, carregues, esborrar, substituir });
+  return { punts: punts.length, fotos: fotos.length, carregues: carregues.length, ignorats: dades.punts.length - punts.length };
 }

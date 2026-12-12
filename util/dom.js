@@ -57,6 +57,10 @@ export function numero(text) {
 
 export const ambComa = (n) => String(n).replace('.', ',');
 
+// «12 de desembre del 2026, 13:20»
+export const dataHora = (iso) =>
+  `${dataLlegible(iso)}, ${new Date(iso).toLocaleTimeString('ca', { hour: '2-digit', minute: '2-digit' })}`;
+
 // Navegació: torna enrere si la pantalla anterior és la de destí, així no s'acumula historial.
 let rutaAnterior = null;
 let rutaActual = null;
@@ -67,6 +71,11 @@ export function registrarRuta(hash) {
 export function tornar(desti) {
   if (rutaAnterior === desti) history.back();
   else location.replace(desti);
+}
+// Torna a la pantalla anterior, sigui quina sigui (o a `perDefecte` si s'ha entrat directament)
+export function enrere(perDefecte) {
+  if (rutaAnterior) history.back();
+  else location.replace(perDefecte);
 }
 
 // Parella etiqueta-valor dins d'un <dl class="blocs">. Sense valor, no es mostra.

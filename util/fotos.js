@@ -51,6 +51,16 @@ export async function reduir(fitxer) {
   }
 }
 
+// Captura de l'app de l'operador: més gran que una foto perquè el text es pugui llegir (OCR).
+export async function reduirCaptura(fitxer) {
+  const img = await decodificar(fitxer);
+  try {
+    return (await escalar(img, { costat: 2000, qualitat: 0.8 })).blob;
+  } finally {
+    img.tancar();
+  }
+}
+
 // Torna a generar la miniatura a partir de la foto gran (en importar).
 export async function ferMini(blob) {
   const img = await decodificar(blob);

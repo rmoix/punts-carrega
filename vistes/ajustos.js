@@ -79,7 +79,7 @@ export async function render() {
     missatge('Important…', 'suau');
     try {
       const r = await aplicarCopia(dades, { substituir, progres: (i, n) => missatge(`Important fotos ${i}/${n}…`, 'suau') });
-      missatge(`Fet: ${r.punts} punts i ${r.fotos} fotos importats${r.ignorats ? ` (${r.ignorats} ja eren al dia)` : ''}.`);
+      missatge(`Fet: ${r.punts} punts, ${r.fotos} fotos i ${r.carregues} càrregues importats${r.ignorats ? ` (${r.ignorats} ja eren al dia)` : ''}.`);
       recompteEl.textContent = textRecompte(await comptar());
     } catch (err) {
       missatge(`No s'ha pogut importar: ${err.message}`, 'avis-inline');
@@ -89,7 +89,7 @@ export async function render() {
   accions.append(botoExport, h('button', { class: 'boto', onclick: () => inFitxer.click() }, 'Importar còpia'), inFitxer);
 
   // Emmagatzematge i versió
-  const textRecompte = (n) => `${n.punts} punts · ${n.fotos} fotos`;
+  const textRecompte = (n) => `${n.punts} punts · ${n.fotos} fotos · ${n.carregues} càrregues`;
   const recompteEl = h('span', {}, textRecompte(recompte));
   const estatVersio = h('p', { class: 'suau' });
 

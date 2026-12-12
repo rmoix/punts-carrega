@@ -1,7 +1,8 @@
 // Detall d'un punt: fotos, dades i accions.
-import { getPunt, fotosDePunt, desarPunt, ESTATS } from '../db.js';
-import { h, avis, peu, botoTornar, noTrobat, dada, dataLlegible, ambComa, avui } from '../util/dom.js';
-import { enllacComArribar, enllacMapes, posicioGuardada, distancia, formatDistancia } from '../util/geo.js';
+import { getPunt, fotosDePunt, desarPunt, carreguesDePunt, esborrarCarrega, ESTATS } from '../db.js';
+import { h, avis, peu, botoTornar, noTrobat, dada, dataLlegible, dataHora, ambComa, avui } from '../util/dom.js';
+import { enllacComArribar, posicioGuardada, distancia, formatDistancia } from '../util/geo.js';
+import { formatDurada, formatKwh, formatKw, formatEuros, derivades } from '../util/carregues.js';
 
 let urls = [];
 
@@ -9,7 +10,8 @@ export async function render({ id }) {
   const p = await getPunt(id);
   if (!p) return noTrobat('Punt');
 
-  const perId = new Map((await fotosDePunt(id)).map((f) => [f.id, f]));
+  const [fotosBD, carregues] = await Promise.all([fotosDePunt(id), carreguesDePunt(id)]);
+  const perId = new Map(fotosBD.map((f) => [f.id, f]));
   const fotos = p.fotos.map((fid) => perId.get(fid)).filter(Boolean);
 
   const pos = posicioGuardada();
@@ -31,10 +33,9 @@ export async function render({ id }) {
       resum,
 
       h('div', { class: 'accions' },
-        h('a', { class: 'boto boto-primari', href: enllacComArribar(p), target: '_blank', rel: 'noopener' }, 'Com arribar'),
-        h('a', { class: 'boto', href: enllacMapes(p), target: '_blank', rel: 'noopener' }, 'Veure a Google Maps'),
-        h('button', { class: 'boto', onclick: () => copiar(coords) }, 'Copiar coordenades')),
+        h('a', { class: 'boto boto-primari', href: enllacComArribar(p), target: '_blank', rel: 'noopener' }, 'Com arribar')),
 
+      seccioCarregues(p.id, carregues),
       seccioVisites(p, pintarResum),
 
       h('dl', { class: 'blocs' },
@@ -83,6 +84,52 @@ function visor(src) {
   document.body.append(el);
 }
 
+// Càrregues registrades (de la més recent a la més antiga) amb els totals del punt
+function seccioCarregues(puntId, carregues) {
+  const total = h('p', { class: 'suau' });
+  const llista = h('ul', { class: 'visites carregues' });
+
+  const pintar = () => {
+    const n = carregues.length;
+    const suma = (k) => carregues.reduce((t, c) => t + (c[k] ?? 0), 0);
+    total.textContent = n
+      ? `${n} ${n === 1 ? 'càrrega' : 'càrregues'} · ${formatKwh(suma('energiaKwh'))} · ${formatEuros(suma('preu'))}`
+      : 'Encara no hi has registrat cap càrrega.';
+    llista.replaceChildren(...carregues.map((c) => {
+      const { preuKwh, potenciaCalc } = derivades(c);
+      const xifres = [
+        formatKwh(c.energiaKwh), formatEuros(c.preu), formatDurada(c.duradaMin),
+        c.potenciaKw != null ? formatKw(c.potenciaKw) : potenciaCalc != null ? `≈ ${formatKw(potenciaCalc)}` : '',
+        preuKwh != null ? `${formatEuros(preuKwh)}/kWh` : '',
+      ].filter(Boolean).join(' · ');
+      return h('li', { class: 'carrega' },
+        c.captura ? h('img', { class: 'carrega-mini', src: urlDe(c.captura), alt: 'Captura', loading: 'lazy', onclick: (e) => visor(e.target.src) }) : null,
+        h('div', { class: 'carrega-cos' },
+          h('div', { class: 'visita-cap' },
+            h('span', {}, dataHora(c.data)),
+            h('button', { class: 'visita-esborrar', 'aria-label': 'Esborrar la càrrega', onclick: () => esborrar(c) }, '✕')),
+          h('p', { class: 'carrega-xifres' }, xifres),
+          c.nota ? h('p', { class: 'text-llarg' }, c.nota) : null));
+    }));
+  };
+
+  async function esborrar(c) {
+    if (!confirm('Vols esborrar aquesta càrrega?')) return;
+    try {
+      await esborrarCarrega(c.id);
+      carregues.splice(carregues.indexOf(c), 1);
+      pintar();
+    } catch (e) {
+      avis(e.message);
+    }
+  }
+
+  pintar();
+  return h('section', { class: 'targeta' },
+    h('div', { class: 'targeta-cap' }, h('h2', {}, 'Càrregues'), h('a', { href: `#/carrega/${puntId}`, class: 'boto boto-primari boto-petit' }, '＋ Registrar')),
+    total, llista);
+}
+
 // Visites: «He carregat avui» amb l'estat i una nota. L'estat de la visita passa a ser el del punt.
 function seccioVisites(p, enCanviar) {
   const llista = h('ul', { class: 'visites' });
@@ -93,7 +140,7 @@ function seccioVisites(p, enCanviar) {
   const pintar = () => llista.replaceChildren(...p.visites.map((v, i) => h('li', {},
     h('div', { class: 'visita-cap' },
       h('i', { class: `estat-punt e-${v.estat}` }),
-      h('span', {}, dataLlegible(v.data), ', ', new Date(v.data).toLocaleTimeString('ca', { hour: '2-digit', minute: '2-digit' }), v.estat !== 'desconegut' ? ` · ${ESTATS[v.estat]}` : ''),
+      h('span', {}, dataHora(v.data), v.estat !== 'desconegut' ? ` · ${ESTATS[v.estat]}` : ''),
       h('button', { class: 'visita-esborrar', 'aria-label': 'Esborrar la visita', onclick: () => esborrar(i) }, '✕')),
     v.nota ? h('p', { class: 'text-llarg' }, v.nota) : null)).reverse());
 
@@ -153,13 +200,4 @@ function seccioVisites(p, enCanviar) {
     h('div', { class: 'targeta-cap' }, h('h2', {}, 'Visites'), botoNova),
     formulari,
     llista);
-}
-
-async function copiar(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    avis('Coordenades copiades');
-  } catch {
-    prompt('Copia les coordenades:', text);
-  }
 }

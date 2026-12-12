@@ -201,3 +201,22 @@ button:disabled { opacity: .4; }
 .visita-form { display: grid; gap: 10px; }
 textarea.visita-nota { min-height: 90px; }
 .accions-visita { display: grid; grid-template-columns: 1fr 2fr; }
+
+/* Lliscar una fila per registrar una càrrega */
+.fila-lliscant { position: relative; }
+.fila { position: relative; touch-action: pan-y; transition: transform .25s ease; }
+.accio-registrar {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 22px;
+  border-radius: var(--radi); background: var(--accent); color: #fff; font-weight: 700; text-decoration: none;
+}
+
+/* Registrar càrrega */
+.subtitol { padding: 4px 16px 0; color: var(--suau); }
+.captura { width: 100%; max-height: 50dvh; object-fit: contain; border-radius: 10px; background: var(--sup-2); }
+.detalls-ocr summary { color: var(--suau); font-size: 15px; }
+.text-ocr { margin: 8px 0 0; padding: 10px; border-radius: 8px; background: var(--sup-2); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+input.auto { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--fons)); }
+.carrega { display: flex; gap: 10px; align-items: flex-start; }
+.carrega-mini { flex: none; width: 48px; height: 64px; object-fit: cover; object-position: top; border: 1px solid var(--vora); border-radius: 8px; margin-top: 4px; background: #fff; }
+.carrega-cos { flex: 1; min-width: 0; }
+.carregues .carrega-xifres { color: var(--text); font-weight: 600; }
