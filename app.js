@@ -5,7 +5,8 @@ import * as formulari from './vistes/formulari.js';
 import * as ajustos from './vistes/ajustos.js';
 import * as mapa from './vistes/mapa.js';
 import * as carrega from './vistes/carrega.js';
-import { h, avis, registrarRuta } from './util/dom.js';
+import { h, registrarRuta } from './util/dom.js';
+import { registrar } from './util/versio.js';
 
 const RUTES = [
   [/^\/?$/, llista],
@@ -54,11 +55,5 @@ async function navegar() {
 addEventListener('hashchange', navegar);
 navegar();
 
-// Service worker: offline i avís d'actualització
-if ('serviceWorker' in navigator) {
-  const teniaControl = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW no registrat', e));
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (teniaControl) avis('Hi ha una versió nova', { accio: 'Recarregar', fer: () => location.reload(), durada: 0 });
-  });
-}
+// Service worker: offline i actualitzacions
+registrar();

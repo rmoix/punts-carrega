@@ -1,6 +1,7 @@
 // Còpies de seguretat, emmagatzematge i versió.
 import { comptar } from '../db.js';
 import { h, avis, titol, peu, botoTornar, dada, dataLlegible, ambComa } from '../util/dom.js';
+import { versioInstallada, buscarActualitzacio, calRecarregar } from '../util/versio.js';
 import { prepararCopia, compartirCopia, llegirCopia, aplicarCopia, darreraExportacio } from '../util/copia.js';
 
 const DIES_AVIS = 30;
@@ -10,7 +11,7 @@ export async function render() {
     comptar(),
     navigator.storage?.estimate?.().catch(() => null),
     navigator.storage?.persisted?.().catch(() => null),
-    versioSW(),
+    versioInstallada(),
   ]);
 
   // Exportar
@@ -92,15 +93,33 @@ export async function render() {
   const textRecompte = (n) => `${n.punts} punts · ${n.fotos} fotos · ${n.carregues} càrregues`;
   const recompteEl = h('span', {}, textRecompte(recompte));
   const estatVersio = h('p', { class: 'suau' });
+  const versioEl = h('span', {}, versio ?? '—');
+  const botoRecarregar = h('button', { class: 'boto boto-primari', hidden: !calRecarregar(), onclick: () => location.reload() }, 'Recarregar ara');
+  const botoBuscar = h('button', { class: 'boto', onclick: buscar }, 'Buscar actualització');
+  if (calRecarregar()) estatVersio.textContent = 'Hi ha una versió nova instal·lada. Recarrega per començar a fer-la servir.';
 
-  async function buscarActualitzacio() {
+  async function buscar() {
+    botoBuscar.disabled = true;
+    estatVersio.className = 'suau';
     estatVersio.textContent = 'Buscant…';
     try {
-      const reg = await navigator.serviceWorker.getRegistration();
-      await reg.update();
-      estatVersio.textContent = reg.installing ? 'S\'està instal·lant una versió nova…' : 'Ja tens la darrera versió.';
-    } catch {
-      estatVersio.textContent = 'No s\'ha pogut comprovar. Tens connexió?';
+      const r = await buscarActualitzacio((t) => { estatVersio.textContent = t; });
+      versioEl.textContent = r.installada ?? '—';
+      if (r.nova) {
+        estatVersio.textContent = `Versió ${r.installada ?? r.publicada ?? 'nova'} instal·lada. Recarrega per començar a fer-la servir.`;
+        botoRecarregar.hidden = false;
+      } else if (r.publicada && r.installada && r.publicada !== r.installada) {
+        // El servidor ja té la nova però l'iPhone encara rep la vella (memòria cau de GitHub Pages)
+        estatVersio.className = 'avis-inline';
+        estatVersio.textContent = `S'ha publicat la ${r.publicada}, però encara no arriba a l'iPhone. Torna-ho a provar d'aquí a uns minuts.`;
+      } else {
+        estatVersio.textContent = `Ja tens la darrera versió (${r.installada ?? r.publicada ?? '—'}).`;
+      }
+    } catch (err) {
+      estatVersio.className = 'avis-inline';
+      estatVersio.textContent = navigator.onLine === false ? 'No hi ha connexió.' : `No s'ha pogut comprovar: ${err.message}`;
+    } finally {
+      botoBuscar.disabled = false;
     }
   }
 
@@ -119,22 +138,10 @@ export async function render() {
           dada('Emmagatzematge persistent', persistent == null ? 'No disponible' : persistent ? 'Sí' : 'Encara no (es demana en desar un punt)'))),
       h('section', { class: 'targeta' },
         h('h2', {}, 'App'),
-        h('dl', { class: 'blocs' }, dada('Versió', versio ?? '—')),
-        h('div', { class: 'accions' }, h('button', { class: 'boto', onclick: buscarActualitzacio }, 'Buscar actualització')),
+        h('dl', { class: 'blocs' }, dada('Versió', versioEl)),
+        h('div', { class: 'accions' }, botoBuscar, botoRecarregar),
         estatVersio)),
     peu(botoTornar()));
 }
 
 const mida = (b = 0) => (b < 1e9 ? `${ambComa((b / 1e6).toFixed(1))} MB` : `${ambComa((b / 1e9).toFixed(1))} GB`);
-
-// Demana la versió al service worker actiu.
-function versioSW() {
-  const sw = navigator.serviceWorker?.controller;
-  if (!sw) return null;
-  return new Promise((resol) => {
-    const canal = new MessageChannel();
-    canal.port1.onmessage = (e) => resol(e.data);
-    sw.postMessage('versio', [canal.port2]);
-    setTimeout(() => resol(null), 1000);
-  });
-}

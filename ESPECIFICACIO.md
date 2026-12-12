@@ -123,8 +123,8 @@ Base de dades IndexedDB `punts-carrega`, **versió 2**, amb tres magatzems (`car
   preu: "0,28 €/kWh",       // es teclegen només els números; si és un número, s'hi afegeix « €/kWh»
   acces: "public",          // "public" | "clients" | "privat"
   estat: "funciona",        // "funciona" | "no-funciona" | "desconegut" (els «parcial» antics es llegeixen com a «funciona»)
-  medalla: "or",            // "or" (barat i potent) | "plata" (barat) | "paperera" (car i poc potent) | null (normal); es posa a mà
-  valoracio: 4,             // antic (1–5 o null), sense interfície des de la v6
+  valoracio: 4,             // 1–5 o null
+  gold: false,              // GOLD: punt espectacular, es marca a mà (si no hi és, true si el `medalla` antic de la v6 era "or")
   observacions: "Al -1, plaça 23. Cal app pròpia.",
   fotos: ["f1…", "f2…"],    // ids del magatzem `fotos`; la primera és la portada
   creat: "2026-12-12T10:31:00.000Z",
@@ -137,7 +137,7 @@ Base de dades IndexedDB `punts-carrega`, **versió 2**, amb tres magatzems (`car
 **Connectors (llista tancada, xips seleccionables):** `CCS2`, `TYPE 2`, `CHAdeMO`, `Schuko`, `Tesla`, `Altres`.
 En llegir, `Tipus 2` (nom antic) es converteix en `TYPE 2`.
 
-**Camps sense interfície:** `adreca`, `acces`, `valoracio` (substituïda per la medalla), `visites` (substituïdes per les càrregues) i el `text` de les fotos ja no es mostren ni s'editen. Es conserven a les dades i a les còpies (no s'esborra mai un camp), però els punts nous els deixen buits.
+**Camps sense interfície:** `adreca`, `acces`, `medalla` (només a la v6; substituïda per `gold`), `visites` (substituïdes per les càrregues) i el `text` de les fotos ja no es mostren ni s'editen. Es conserven a les dades i a les còpies (no s'esborra mai un camp), però els punts nous els deixen buits.
 
 **Índexs:** `actualitzat` (per ordenar per data).
 
@@ -195,10 +195,10 @@ Una sola columna, pensada per a l'iPhone Air en vertical. S'usa amb el polze: el
 
 ### 6.1 Llista (`#/`)
 - Capçalera fixa amb el títol i un camp de **cerca**, que filtra per nom, operador, adreça i observacions.
-- **Xips de filtre:** «TERRASSA», «SABADELL» i «GOLD». Un punt és d'una ciutat si el centre d'aquesta és el més proper i és a menys de 8 km (es calcula amb les coordenades; els centres són a `CIUTATS` de `vistes/llista.js`). Si es marquen les dues ciutats, surten els punts de qualsevol de les dues. «GOLD» mostra només els punts amb medalla d'or i es combina amb les ciutats (p. ex. TERRASSA + GOLD = els d'or de Terrassa).
+- **Xips de filtre:** «TERRASSA», «SABADELL» i «GOLD». Un punt és d'una ciutat si el centre d'aquesta és el més proper i és a menys de 8 km (es calcula amb les coordenades; els centres són a `CIUTATS` de `vistes/llista.js`). Si es marquen les dues ciutats, surten els punts de qualsevol de les dues. «GOLD» mostra només els punts marcats com a GOLD i es combina amb les ciutats (p. ex. TERRASSA + GOLD = els GOLD de Terrassa).
 - **Ordenació:** «A prop» (per defecte si hi ha ubicació), «Recents» o «Nom».
   - «A prop» demana la ubicació un cop i mostra la distància a cada fila («350 m», «12 km»).
-- Cada fila mostra la miniatura de la foto de portada, el nom, els connectors, la potència, la distància, un punt de color segons l'estat i, a la dreta, la icona gran de la medalla (🥇, 🥈 o 🗑️) si en té.
+- Cada fila mostra la miniatura de la foto de portada, el nom, els connectors, la potència, la distància, un punt de color segons l'estat i, a la dreta, la insígnia daurada «GOLD» si ho és.
 - **Botó flotant «＋»** a baix a la dreta, que obre el formulari nou, i botó **⚙︎** a baix a l'esquerra per als ajustos.
 - Botó **«🗺 Mapa»** a baix al centre.
 - **Lliscar una fila de dreta a esquerra** mostra el botó verd «⚡ Registrar» (com a Mail de l'iOS). Un lliscament llarg (més del 55 % de l'amplada) obre directament el registre de càrrega. Tocar una fila oberta la tanca. Sota la llista, una línia ho explica.
@@ -209,7 +209,7 @@ A dalt no hi ha cap botó: l'iOS desenfoca la franja de sota la barra d'estat i 
 
 ### 6.2 Fitxa (`#/punt/:id`)
 - Carrusel de fotos amb `scroll-snap`, començant per la portada. En tocar una foto s'obre a pantalla completa.
-- Nom i línia de resum: insígnia de la medalla (si en té) i línia de resum amb l'estat (si no és «desconegut») i la distància.
+- Nom i línia de resum: estat (si no és «desconegut»), estrelles amb la insígnia «GOLD» al costat (si ho és) i distància.
 - **Càrregues:** totals del punt (nombre, kWh, €), botó «＋ Registrar» i historial (de la més recent a la més antiga). Cada fila mostra la miniatura de la captura, la data i hora, kWh, €, temps, potència mitjana (o «≈» calculada) i €/kWh. Tocar la fila obre l'edició de la càrrega; tocar la miniatura obre la captura a pantalla completa.
 - Les dades en blocs (connectors, potència teòrica, operador, preu, coordenades, notes). Els camps buits no es mostren.
 - A baix, «‹ Punts» i «Editar». No hi ha enllaços a aplicacions de mapes.
@@ -222,7 +222,7 @@ Ordre pensat per omplir-lo ràpid allà mateix:
 3. **Nom** (obligatori; per defecte «Punt AAAA-MM-DD HH:MM» si es deixa buit).
 4. **Connectors** (xips) i **potència teòrica** (teclat numèric, `inputmode="decimal"`).
    - **A l'edició, a continuació: bloc «Actualitzar localització»** amb les coordenades desades i el botó «📍 Actualitzar amb la posició actual». Primer demana confirmació per sobreescriure-les, després llegeix el GPS (l'iOS demana permís si cal) i les substitueix. Es desa en tocar «Desar». A l'edició no hi ha el bloc d'ubicació amb camps manuals.
-5. **Estat** (3 botons segmentats: Funciona, No funciona, Desconegut) i **medalla** (4 botons: 🥇 Or = barat i potent, 🥈 Plata = barat, Cap = normal, 🗑️ Paperera = car i poc potent; a sota s'explica la triada).
+5. **Estat** (3 botons segmentats: Funciona, No funciona, Desconegut) i **valoració**: 5 estrelles (tornar a tocar la marcada la treu) i, al costat, el botó «GOLD» per marcar un punt espectacular.
 6. Operador, preu (`inputmode="decimal"`, en €/kWh) i notes (`<textarea>` gran; és l'únic camp de notes de l'app).
 7. Botons **«Cancel·lar»** i **«Desar»** fixos a baix. A l'edició hi ha també «Esborrar punt», amb confirmació.
 
@@ -242,7 +242,7 @@ Regles:
 ### 6.6 Mapa (`#/mapa`)
 - Leaflet 1.9.4 des de cdnjs, amb `integrity` (SRI) i `crossorigin`, i tessel·les d'OpenStreetMap amb l'atribució visible. **Només es carrega en obrir aquesta pantalla** i no és a la memòria cau del service worker. Sense connexió, la pantalla diu que el mapa necessita xarxa; la resta de l'app continua funcionant offline.
 - Per què Leaflet: dibuixar un mapa de tessel·les amb zoom i desplaçament tàctil a mà seria molt més codi que l'app sencera. Són uns 42 KB amb gzip, que només es baixen quan s'obre el mapa.
-- Cada punt és un cercle del color del seu estat. En tocar-lo s'obre un globus amb el nom, els connectors, la potència, l'estat i «Veure fitxa»; si té medalla, la icona surt davant del nom.
+- Cada punt és un cercle del color del seu estat. En tocar-lo s'obre un globus amb el nom, els connectors, la potència, l'estat i «Veure fitxa»; si és GOLD, la insígnia surt al costat del nom.
 - La posició actual es mostra com un punt blau. Botó «◎ On sóc» a la barra de baix.
 - En tema fosc, les tessel·les s'inverteixen amb un filtre CSS.
 
@@ -283,7 +283,11 @@ const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
 - `install`: precarrega tots els fitxers i fa `skipWaiting()`.
 - `activate`: esborra les memòries cau antigues i fa `clients.claim()`.
 - `fetch`: per a peticions GET del mateix origen, serveix primer la memòria cau i, si no hi és, va a la xarxa. Les altres peticions no es toquen.
+- `fetch` no toca mai `sw.js`: així l'app pot llegir la versió publicada.
+- Es registra amb `updateViaCache: 'none'`, perquè el `sw.js` no surti de la memòria cau HTTP (GitHub Pages hi posa `max-age=600`).
 - **Per publicar una actualització:** cal pujar `VERSIO`. L'app avisa «Hi ha una versió nova · Recarregar».
+- **Comprovacions** (`util/versio.js`): en obrir l'app i cada vegada que s'hi torna (`visibilitychange`), com a molt un cop cada 10 minuts, ja que a l'iPhone la PWA gairebé mai es tanca del tot.
+- **«Buscar actualització» (Ajustos):** llegeix la versió publicada (`sw.js` amb `cache: 'no-store'`), crida `update()`, espera que la versió nova quedi activa i mostra «Versió vX instal·lada» amb el botó «Recarregar ara». Si el servidor ja té una versió més nova però encara no arriba, ho diu. La versió que es mostra és la del service worker actiu.
 
 ### 7.4 Emmagatzematge persistent
 - En desar el primer punt cal cridar `navigator.storage.persist()`, perquè l'iOS no esborri les dades si es queda sense espai.

@@ -4,12 +4,6 @@ const VERSIO_DB = 2;
 
 export const CONNECTORS = ['CCS2', 'TYPE 2', 'CHAdeMO', 'Schuko', 'Tesla', 'Altres'];
 export const ESTATS = { funciona: 'Funciona', 'no-funciona': 'No funciona', desconegut: 'Desconegut' };
-// Medalla posada a mà segons la qualitat del punt. Sense medalla (null) és un punt normal.
-export const MEDALLES = {
-  or: { icona: '🥇', nom: 'Or', descripcio: 'Barat i potent' },
-  plata: { icona: '🥈', nom: 'Plata', descripcio: 'Barat' },
-  paperera: { icona: '🗑️', nom: 'Paperera', descripcio: 'Car i poc potent' },
-};
 export const ACCESSOS = { public: 'Públic', clients: 'Clients', privat: 'Privat' };
 
 let connexio = null;
@@ -62,7 +56,7 @@ async function magatzem(nom, mode = 'readonly') {
 // Valors per defecte dels camps: els punts antics els reben en llegir-se.
 const perDefecte = () => ({
   precisio: null, adreca: '', operador: '', connectors: [], potenciaKw: null, preu: '',
-  acces: 'public', estat: 'desconegut', medalla: null, valoracio: null, observacions: '', fotos: [],
+  acces: 'public', estat: 'desconegut', valoracio: null, gold: null, observacions: '', fotos: [],
   darreraVisita: null, visites: [],
 });
 
@@ -73,7 +67,7 @@ export function normalitzar(p) {
   const n = { ...perDefecte(), ...p };
   n.connectors = n.connectors.map((c) => CONNECTORS_ANTICS[c] ?? c);
   if (!ESTATS[n.estat]) n.estat = n.estat === 'parcial' ? 'funciona' : 'desconegut'; // «Parcial» ja no existeix (v6)
-  if (!MEDALLES[n.medalla]) n.medalla = null;
+  n.gold = n.gold ?? n.medalla === 'or'; // la v6 tenia medalles: la d'or passa a ser GOLD
   return n;
 }
 

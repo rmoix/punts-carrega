@@ -99,3 +99,6 @@ export function preuAmbUnitat(text) {
   const t = (text ?? '').trim();
   return /^\d+([.,]\d+)?$/.test(t) ? `${ambComa(t)} ${UNITAT_PREU}` : t;
 }
+
+// Insígnia GOLD: punt espectacular (es marca a mà)
+export const insigniaGold = () => h('span', { class: 'gold', title: 'Punt espectacular' }, 'GOLD');

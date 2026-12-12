@@ -1,6 +1,6 @@
 // Service worker: serveix primer la memòria cau perquè l'app s'obri sense xarxa.
 // Per publicar una actualització cal pujar VERSIO.
-const VERSIO = 'v7';
+const VERSIO = 'v9';
 const CACHE = `app-${VERSIO}`;
 
 const FITXERS = [
@@ -21,6 +21,7 @@ const FITXERS = [
   'util/copia.js',
   'util/carregues.js',
   'util/lliscar.js',
+  'util/versio.js',
   'manifest.webmanifest',
   'icones/apple-touch-icon.png',
   'icones/icona-192.png',
@@ -45,7 +46,9 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/sw.js')) return; // per comprovar la versió publicada, sempre de la xarxa
   e.respondWith(
     caches.open(CACHE)
       .then((c) => c.match(req, { ignoreSearch: true }))

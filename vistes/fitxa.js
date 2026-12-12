@@ -1,6 +1,6 @@
 // Detall d'un punt: fotos, càrregues i dades.
-import { getPunt, fotosDePunt, carreguesDePunt, ESTATS, MEDALLES } from '../db.js';
-import { h, peu, botoTornar, noTrobat, dada, dataLlegible, dataHora, ambComa } from '../util/dom.js';
+import { getPunt, fotosDePunt, carreguesDePunt, ESTATS } from '../db.js';
+import { h, insigniaGold, peu, botoTornar, noTrobat, dada, dataLlegible, dataHora, ambComa } from '../util/dom.js';
 import { posicioGuardada, distancia, formatDistancia } from '../util/geo.js';
 import { formatDurada, formatKwh, formatKw, formatEuros, derivades } from '../util/carregues.js';
 
@@ -17,9 +17,14 @@ export async function render({ id }) {
   const pos = posicioGuardada();
   const coords = `${p.lat}, ${p.lon}`;
 
-  // Línia de resum: estat (si se sap) · distància
+  // Línia de resum: estat (si se sap) · estrelles i GOLD · distància
+  const valoracio = p.valoracio || p.gold ? [
+    p.valoracio ? h('span', { class: 'estrelles-text', 'aria-label': `${p.valoracio} de 5` }, '★'.repeat(p.valoracio) + '☆'.repeat(5 - p.valoracio)) : null,
+    p.gold ? insigniaGold() : null,
+  ] : null;
   const resum = h('p', { class: 'fitxa-estat' }, ...[
     p.estat !== 'desconegut' ? [h('i', { class: `estat-punt e-${p.estat}` }), ESTATS[p.estat]] : null,
+    valoracio,
     pos ? `a ${formatDistancia(distancia(pos, p))}` : null,
   ].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x])));
 
@@ -27,7 +32,6 @@ export async function render({ id }) {
     fotos.length ? carrusel(fotos) : null,
     h('div', { class: 'contingut' },
       h('h2', { class: 'fitxa-nom' }, p.nom),
-      medalla(p.medalla),
       resum,
 
       seccioCarregues(p.id, carregues),
@@ -48,12 +52,6 @@ export function destroy() {
   urls.forEach((u) => URL.revokeObjectURL(u));
   urls = [];
   document.querySelector('.visor')?.remove();
-}
-
-// Insígnia amb la medalla del punt (res si és un punt normal)
-function medalla(clau) {
-  const m = MEDALLES[clau];
-  return m ? h('p', { class: `medalla medalla-${clau}` }, h('span', { 'aria-hidden': 'true' }, m.icona), `${m.nom} · ${m.descripcio}`) : null;
 }
 
 const urlDe = (blob) => {

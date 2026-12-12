@@ -124,12 +124,18 @@ button:disabled { opacity: .4; }
 .comptador { margin-left: auto; }
 .fitxa-nom { font-size: 26px; }
 .fitxa-estat { color: var(--suau); }
-.medalla { display: inline-flex; align-items: center; gap: 6px; margin: 4px 0; padding: 4px 12px 4px 6px; border-radius: 999px; font-weight: 600; background: var(--sup-2); }
-.medalla span { font-size: 22px; }
-.medalla-or { background: color-mix(in srgb, #f2b600 25%, var(--sup)); }
-.medalla-plata { background: color-mix(in srgb, #9aa0a8 30%, var(--sup)); }
-.medalla-paperera { background: color-mix(in srgb, var(--perill) 18%, var(--sup)); }
-.fila-medalla { flex: none; font-size: 30px; line-height: 1; }
+.estrelles-text { color: var(--groc); }
+.valoracio { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.estrelles { display: flex; gap: 4px; }
+.estrelles button { width: 44px; height: 44px; padding: 0; border: 0; background: none; font-size: 30px; color: var(--gris); }
+.estrelles [aria-pressed=true] { color: var(--groc); }
+/* Insígnia GOLD (llista, fitxa, mapa) i botó per marcar-la (formulari) */
+.gold { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 13px; font-weight: 800; letter-spacing: .06em; line-height: 1.3; vertical-align: middle;
+  color: #4a3500; background: linear-gradient(135deg, #ffe27a, #f2b600 55%, #d99a00); box-shadow: 0 1px 3px #0003; }
+.fila .gold { flex: none; }
+.estrelles-text + .gold { margin-left: 8px; }
+.gold-boto { min-height: 38px; padding: 0 16px; border: 0; font-size: 15px; }
+.gold-boto[aria-pressed=false] { color: var(--suau); background: var(--sup-2); box-shadow: none; }
 .fitxa-peu { font-size: 14px; text-align: center; color: var(--suau); }
 .text-llarg { white-space: pre-wrap; }
 .blocs { margin: 0; background: var(--sup); border-radius: var(--radi); box-shadow: var(--ombra); }

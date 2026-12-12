@@ -1,6 +1,6 @@
-// Pantalla principal: cerca, filtres (ciutat i medalla d'or), ordenació i llista.
-import { totsPunts, getFoto, MEDALLES } from '../db.js';
-import { h, pla, ambComa } from '../util/dom.js';
+// Pantalla principal: cerca, filtres (ciutat i GOLD), ordenació i llista.
+import { totsPunts, getFoto } from '../db.js';
+import { h, insigniaGold, pla, ambComa } from '../util/dom.js';
 import { activarLliscar } from '../util/lliscar.js';
 import { llegirPosicio, posicioGuardada, permisConcedit, distancia, formatDistancia } from '../util/geo.js';
 
@@ -129,9 +129,9 @@ function filtrar(punts) {
   const q = pla(estat.cerca.trim());
   const ciutats = Object.keys(CIUTATS).filter((c) => estat.filtres.has(c));
   return punts.filter((p) =>
-    // Ciutats: qualsevol de les marcades. GOLD: a més, ha de tenir medalla d'or.
+    // Ciutats: qualsevol de les marcades. GOLD: a més, ha de ser GOLD.
     (!ciutats.length || ciutats.includes(ciutatDe(p)))
-    && (!estat.filtres.has('GOLD') || p.medalla === 'or')
+    && (!estat.filtres.has('GOLD') || p.gold)
     && (!q || pla(`${p.nom} ${p.operador} ${p.adreca} ${p.observacions}`).includes(q)));
 }
 
@@ -147,7 +147,6 @@ function fila({ p, d }) {
     ? h('img', { alt: '', 'data-foto': primera, src: urls.get(primera) })
     : h('span', { class: 'mini-buida' }, '⚡');
   const detalls = [...p.connectors, p.potenciaKw ? `${ambComa(p.potenciaKw)} kW` : null].filter(Boolean).join(' · ');
-  const medalla = MEDALLES[p.medalla];
   return h('li', { class: 'fila-lliscant' },
     h('a', { href: `#/carrega/${p.id}`, class: 'accio-registrar', tabindex: '-1' }, '⚡ Registrar'),
     h('a', { href: `#/punt/${p.id}`, class: 'fila' },
@@ -155,7 +154,7 @@ function fila({ p, d }) {
       h('span', { class: 'fila-cos' },
         h('span', { class: 'fila-nom' }, h('i', { class: `estat-punt e-${p.estat}`, title: p.estat }), p.nom),
         h('span', { class: 'fila-sub' }, detalls || p.operador || '—')),
-      medalla ? h('span', { class: 'fila-medalla', role: 'img', 'aria-label': `Medalla ${medalla.nom}`, title: medalla.descripcio }, medalla.icona) : null,
+      p.gold ? insigniaGold() : null,
       d != null ? h('span', { class: 'fila-dist' }, formatDistancia(d)) : null));
 }
 
