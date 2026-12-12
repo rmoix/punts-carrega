@@ -14,7 +14,7 @@ const RUTES = [
   [/^\/editar\/([\w-]+)$/, formulari],
   [/^\/ajustos$/, ajustos],
   [/^\/mapa$/, mapa],
-  [/^\/carrega\/([\w-]+)$/, carrega],
+  [/^\/carrega\/([\w-]+)(?:\/([\w-]+))?$/, carrega],
 ];
 
 const app = document.getElementById('app');
@@ -36,7 +36,7 @@ async function navegar() {
   const [m, vista] = coincidencia;
 
   try {
-    const el = await vista.render({ id: m[1] });
+    const el = await vista.render({ id: m[1], id2: m[2] });
     if (meu !== torn) return; // ja s'ha navegat a una altra pantalla
     app.replaceChildren(el);
     vistaActual = vista;

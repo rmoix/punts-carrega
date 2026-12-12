@@ -13,7 +13,7 @@ Aquest document és el punt de partida del repositori. Explica què s'ha de cons
 - Registrar un punt de càrrega en menys de 30 segons, dret al costat del carregador: ubicació GPS, nom, connectors, observacions i 1–3 fotos.
 - Consultar els punts guardats sense cobertura, per exemple en un pàrquing soterrani.
 - Trobar ràpidament els punts que tinc més a prop.
-- Obrir qualsevol punt a Google Maps per anar-hi.
+- Registrar cada càrrega (energia, preu, temps, potència) a partir d'una captura de l'app de l'operador.
 - Que les dades no es perdin: exportar i importar còpies de seguretat.
 
 **Fora de l'abast (expressament)**
@@ -22,9 +22,9 @@ Aquest document és el punt de partida del repositori. Explica què s'ha de cons
 - Publicació a l'App Store.
 
 **Principis**
-1. **Lleugeresa:** sense compilació ni frameworks. Dues dependències carregades des de CDN i només on calen: Leaflet a la pantalla de mapa (6.6) i Tesseract.js en llegir una captura de càrrega (6.7). L'app sencera hauria de pesar menys de 70 KB sense comprimir (menys de 25 KB amb gzip), sense comptar les icones.
+1. **Lleugeresa:** sense compilació ni frameworks. Dues dependències carregades des de CDN i només on calen: Leaflet a la pantalla de mapa (6.6) i Tesseract.js en llegir una captura de càrrega (6.7). L'app sencera hauria de pesar menys de 110 KB sense comprimir (menys de 35 KB amb gzip), sense comptar les icones ni les dependències carregades des de CDN.
 2. **Velocitat:** la llista s'ha de pintar en menys de 300 ms des de la icona, perquè tot es carrega de la memòria cau local.
-3. **Offline per defecte:** qualsevol funció, tret d'obrir Google Maps, ha de funcionar en mode avió.
+3. **Offline per defecte:** qualsevol funció, tret del mapa i de la primera lectura OCR, ha de funcionar en mode avió.
 4. **Simplicitat:** HTML, CSS i JavaScript (mòduls ES), escrits a mà i fàcils de llegir.
 
 ---
@@ -129,16 +129,14 @@ Base de dades IndexedDB `punts-carrega`, **versió 2**, amb tres magatzems (`car
   creat: "2026-12-12T10:31:00.000Z",
   actualitzat: "2026-12-12T10:31:00.000Z",
   darreraVisita: "2026-12-12",  // data (AAAA-MM-DD) de la darrera visita
-  visites: [                    // historial, de la més antiga a la més recent
-    { data: "2026-12-12T10:31:00.000Z", estat: "funciona", nota: "22 kW, plaça 14" }
-  ]
+  visites: []                   // historial antic (v3), sense interfície des de la v5
 }
 ```
 
 **Connectors (llista tancada, xips seleccionables):** `CCS2`, `TYPE 2`, `CHAdeMO`, `Schuko`, `Tesla`, `Altres`.
 En llegir, `Tipus 2` (nom antic) es converteix en `TYPE 2`.
 
-**Camps sense interfície (des de la v2 de l'app):** `adreca`, `acces` i el `text` de les fotos ja no es mostren ni s'editen. Es conserven a les dades i a les còpies (no s'esborra mai un camp), però els punts nous els deixen buits.
+**Camps sense interfície:** `adreca`, `acces`, `visites` (substituïdes per les càrregues) i el `text` de les fotos ja no es mostren ni s'editen. Es conserven a les dades i a les còpies (no s'esborra mai un camp), però els punts nous els deixen buits.
 
 **Índexs:** `actualitzat` (per ordenar per data).
 
@@ -167,7 +165,8 @@ Les fotos van en un magatzem separat perquè carregar la llista sigui ràpid: no
 {
   id: "c1…",
   puntId: "b3f1…",
-  data: "2026-12-12T10:31:00.000Z",   // quan es va carregar (editable en registrar)
+  data: "2026-12-12T10:31:00.000Z",   // quan es va carregar (editable)
+  estat: "funciona",       // estat del punt en aquesta càrrega: "funciona" | "parcial" | "no-funciona" | null
   energiaKwh: 23.45,       // número o null
   preu: 11.49,             // € totals, número o null
   duradaMin: 41.2,         // minuts, número o null
@@ -175,9 +174,12 @@ Les fotos van en un magatzem separat perquè carregar la llista sigui ràpid: no
   nota: "",
   textOcr: "…",            // text reconegut tal qual, per poder afinar l'extracció
   captura: Blob,           // image/jpeg, costat llarg ≤ 2000 px, qualitat 0.8 (o null)
-  creat: "…"
+  creat: "…",
+  actualitzat: "…"
 }
 ```
+
+L'estat de la càrrega **més recent** (per `data`) passa a ser l'`estat` del punt, i la seva data, la `darreraVisita`.
 
 **Índexs:** `puntId`. Esborrar un punt esborra també les seves càrregues.
 Es calculen al vol (no es desen): preu per kWh = `preu / energiaKwh`, i potència mitjana = `energiaKwh / hores` quan no se'n té la llegida.
@@ -208,14 +210,10 @@ A dalt no hi ha cap botó: l'iOS desenfoca la franja de sota la barra d'estat i 
 
 ### 6.2 Fitxa (`#/punt/:id`)
 - Carrusel de fotos amb `scroll-snap`, començant per la portada. En tocar una foto s'obre a pantalla completa.
-- Les dades en blocs. Els camps buits no es mostren.
-- Botons:
-  - **«Com arribar»**, que obre `https://www.google.com/maps/dir/?api=1&destination=LAT,LON&travelmode=driving`.
-  - És un enllaç universal: obre l'app de Google Maps si hi és, i si no, la web.
-  - **«Editar»** (a la barra de baix).
-- L'estat només es mostra si no és «desconegut».
-- **Càrregues:** totals del punt (nombre, kWh, €), botó «＋ Registrar» i historial (de la més recent a la més antiga) amb la miniatura de la captura, data, kWh, €, temps, potència mitjana (o «≈» calculada) i €/kWh. Cada càrrega es pot esborrar amb confirmació; tocar la miniatura obre la captura a pantalla completa.
-- **Visites:** botó «＋ He carregat avui», que obre l'estat (3 botons) i una nota opcional. En desar s'afegeix a `visites` i l'estat de la visita passa a ser l'estat del punt (i `darreraVisita` = avui). Llista de visites, de la més recent a la més antiga, amb data, hora, estat i nota; cada una es pot esborrar amb confirmació.
+- Nom i línia de resum: estat (si no és «desconegut»), estrelles i distància.
+- **Càrregues:** totals del punt (nombre, kWh, €), botó «＋ Registrar» i historial (de la més recent a la més antiga). Cada fila mostra la miniatura de la captura, el punt de color de l'estat, la data i hora, kWh, €, temps, potència mitjana (o «≈» calculada) i €/kWh. Tocar la fila obre l'edició de la càrrega; tocar la miniatura obre la captura a pantalla completa.
+- Les dades en blocs (connectors, potència, operador, preu, coordenades, observacions). Els camps buits no es mostren.
+- A baix, «‹ Punts» i «Editar». No hi ha enllaços a aplicacions de mapes.
 - Al peu, la data de creació.
 
 ### 6.3 Formulari (`#/nou`, `#/editar/:id`)
@@ -249,14 +247,15 @@ Regles:
 - La posició actual es mostra com un punt blau. Botó «◎ On sóc» a la barra de baix.
 - En tema fosc, les tessel·les s'inverteixen amb un filtre CSS.
 
-### 6.7 Registrar una càrrega (`#/carrega/:id`)
-S'hi arriba lliscant una fila de la llista o des de la fitxa («＋ Registrar»).
+### 6.7 Registrar o editar una càrrega (`#/carrega/:punt`, `#/carrega/:punt/:carrega`)
+S'hi arriba lliscant una fila de la llista o des de la fitxa («＋ Registrar»); per editar, tocant una càrrega de la fitxa.
 1. **Captura:** botó «📷 Afegir foto o captura» (càmera o galeria). La imatge es redueix (≤ 2000 px) i es passa per OCR.
 2. **OCR:** Tesseract.js 5.1.1 des de jsDelivr, amb SRI, i dades de català i castellà (~2,7 MB). Es carrega només en triar una captura. El reconeixement es fa al dispositiu (WebAssembly): la imatge no surt mai de l'iPhone. Cal connexió la primera vegada; després la llibreria guarda les dades d'idioma.
 3. **Extracció** (`extreureDades` a `util/carregues.js`): per línies, busca números amb unitat (kWh, kW, €, h:mm:ss, «1 h 5 min», «45 min») i els puntua segons les etiquetes properes (energia/consum, mitjana/media, total/import, durada/temps…). Exclou preus unitaris (€/kWh) i penalitza «màxima». El format h:mm només es fa servir amb etiqueta, per no confondre'l amb l'hora de la barra d'estat. **És una heurística preparada per afinar amb captures reals:** el text reconegut es mostra («Text reconegut») i es desa a cada càrrega.
-4. **Camps:** data i hora, energia (kWh), preu total (€), temps (h:mm o minuts), potència mitjana (kW) i nota. Els que ha omplert l'OCR surten en verd fins que s'editen. A sota es mostra el preu per kWh i la potència mitjana calculada.
+4. **Camps:** estat del punt (Funciona per defecte en una càrrega nova; tornar a tocar el marcat el desmarca), data i hora, energia (kWh), preu total (€), temps (h:mm o minuts), potència mitjana (kW) i nota. Els que ha omplert l'OCR surten en verd fins que s'editen. A sota es mostra el preu per kWh i la potència mitjana calculada.
 5. Cal almenys energia, preu o temps. «Desar» i «Cancel·lar» tornen a la pantalla d'on es venia.
-6. Sense connexió o si l'OCR falla, les dades s'entren a mà.
+6. A l'edició es pot canviar la captura (es torna a llegir amb OCR) i hi ha «Esborrar càrrega», amb confirmació.
+7. Sense connexió o si l'OCR falla, les dades s'entren a mà.
 ---
 
 ## 7. Detalls tècnics clau
@@ -340,7 +339,7 @@ const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
 
 | Mètrica | Objectiu |
 |---|---|
-| Pes total del codi (sense icones) | < 70 KB sense comprimir · < 25 KB amb gzip |
+| Pes total del codi (sense icones ni Leaflet/Tesseract) | < 110 KB sense comprimir · < 35 KB amb gzip |
 | Primera pintada des de la icona (amb memòria cau) | < 300 ms |
 | Llista amb 500 punts | Desplaçament fluid; les miniatures es carreguen amb `loading="lazy"` o un `IntersectionObserver` |
 | Desar un punt amb 3 fotos | < 1,5 s |
@@ -372,7 +371,7 @@ Cada fase acaba amb l'app funcionant i publicada.
 
 **Fase 3 · A prop i cerca**
 - Ordenació per distància, cerca de text, filtres per connector, enllaços a Google Maps.
-- ✅ La llista mostra les distàncies correctes i «Com arribar» obre Mapes.
+- ✅ La llista mostra les distàncies correctes.
 
 **Fase 4 · Còpies de seguretat i ajustos**
 - Exportar (share sheet), importar (fusionar o substituir), avís si fa temps que no s'exporta, `storage.persist()`, espai utilitzat.

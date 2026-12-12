@@ -12,7 +12,7 @@ L'especificació completa és a `ESPECIFICACIO.md`.
 - Per construir DOM es fa servir `h()` de `util/dom.js`.
 - Cal pujar `VERSIO` a `sw.js` a cada canvi publicat que afecti el codi. Si s'afegeix un fitxer, s'ha d'afegir també a `FITXERS` de `sw.js`.
 - Cap dada personal (punts, fotos, exports) s'ha de pujar al repositori: `*.json` d'exportació al `.gitignore`.
-- Pressupost: el codi (sense icones) ha de pesar menys de 70 KB sense comprimir i menys de 25 KB amb gzip.
+- Pressupost: el codi (sense icones ni Leaflet/Tesseract) ha de pesar menys de 110 KB sense comprimir i menys de 35 KB amb gzip.
 
 ## Provar
 `python3 -m http.server 8000` i obrir `http://localhost:8000` a Safari (o Chrome).

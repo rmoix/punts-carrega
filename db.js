@@ -121,7 +121,7 @@ export async function comptar() {
   return { punts, fotos, carregues };
 }
 
-// Càrregues: { id, puntId, data, duradaMin, energiaKwh, preu, potenciaKw, nota, textOcr, captura, creat }
+// Càrregues: { id, puntId, data, estat, duradaMin, energiaKwh, preu, potenciaKw, nota, textOcr, captura, creat, actualitzat }
 export async function carreguesDePunt(puntId) {
   const llista = await peticio((await magatzem('carregues')).index('puntId').getAll(puntId));
   return llista.sort((a, b) => b.data.localeCompare(a.data));
@@ -129,6 +129,10 @@ export async function carreguesDePunt(puntId) {
 
 export async function totesCarregues() {
   return peticio((await magatzem('carregues')).getAll());
+}
+
+export async function getCarrega(id) {
+  return peticio((await magatzem('carregues')).get(id));
 }
 
 export async function desarCarrega(c) {

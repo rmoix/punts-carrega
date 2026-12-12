@@ -1,4 +1,4 @@
-// Ubicació actual, distàncies i enllaços a Google Maps.
+// Ubicació actual, distàncies i lectura de coordenades d'enllaços de mapes.
 
 let darrera = null;   // { lat, lon, precisio, quan } — es guarda durant la sessió
 let pendent = null;
@@ -85,6 +85,3 @@ export function extreureCoordenades(text) {
   }
   return null;
 }
-
-// Google Maps (enllaços universals: obren l'app si hi és, i si no, la web)
-export const enllacComArribar = (p) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving`;
