@@ -198,7 +198,7 @@ Una sola columna, pensada per a l'iPhone Air en vertical. S'usa amb el polze: el
 
 ### 6.1 Llista (`#/`)
 - Capçalera fixa amb el títol i un camp de **cerca**, que filtra per nom, operador, adreça i observacions.
-- **Xips de filtre:** «TERRASSA», «SABADELL» i «GOLD». Un punt és d'una ciutat si el centre d'aquesta és el més proper i és a menys de 8 km (es calcula amb les coordenades; els centres són a `CIUTATS` de `vistes/llista.js`). Si es marquen les dues ciutats, surten els punts de qualsevol de les dues. «GOLD» mostra només els punts marcats com a GOLD i es combina amb les ciutats (p. ex. TERRASSA + GOLD = els GOLD de Terrassa).
+- Sense filtres de moment (els de TERRASSA, SABADELL i GOLD es van treure a la v12; són a l'historial de git, commit 05e7990).
 - **Ordenació:** «A prop» (per defecte si hi ha ubicació), «Recents» o «Nom».
   - «A prop» demana la ubicació un cop i mostra la distància a cada fila («350 m», «12 km»).
 - Cada fila mostra la miniatura de la foto de portada, el nom, els connectors, els carregadors en format compacte («2×60 + 3×7 kW»), la distància, un punt de color segons l'estat i, a la dreta, la insígnia daurada «GOLD» si ho és.

@@ -77,7 +77,6 @@ button:disabled { opacity: .4; }
 
 /* Xips i controls segmentats */
 .xips { display: flex; flex-wrap: wrap; gap: 6px; }
-.xips-desplacables { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
 .xip { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--vora); border-radius: 99px; background: var(--sup); font-size: 15px; }
 .xip[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 .segment { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: var(--sup-2); }

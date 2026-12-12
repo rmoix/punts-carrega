@@ -1,27 +1,11 @@
-// Pantalla principal: cerca, filtres (ciutat i GOLD), ordenació i llista.
+// Pantalla principal: cerca, ordenació i llista.
 import { totsPunts, getFoto } from '../db.js';
 import { h, insigniaGold, formatCarregadors, pla } from '../util/dom.js';
 import { activarLliscar } from '../util/lliscar.js';
 import { llegirPosicio, posicioGuardada, permisConcedit, distancia, formatDistancia } from '../util/geo.js';
 
 // L'estat es manté mentre l'app és oberta (en tornar d'una fitxa no es perd).
-const estat = { cerca: '', filtres: new Set(), ordre: null, avisUbicacio: '' };
-
-// Filtres. Les ciutats es decideixen per la ubicació: un punt és de la ciutat
-// el centre de la qual té més a prop, si és a menys de RADI_CIUTAT.
-const CIUTATS = {
-  TERRASSA: { lat: 41.5632, lon: 2.0089 },
-  SABADELL: { lat: 41.5463, lon: 2.1086 },
-};
-const RADI_CIUTAT = 8000; // metres
-const FILTRES = [...Object.keys(CIUTATS), 'GOLD'];
-
-function ciutatDe(p) {
-  const [nom, d] = Object.entries(CIUTATS)
-    .map(([nom, c]) => [nom, distancia(c, p)])
-    .sort((a, b) => a[1] - b[1])[0];
-  return d <= RADI_CIUTAT ? nom : null;
-}
+const estat = { cerca: '', ordre: null, avisUbicacio: '' };
 
 const ORDRES = { aprop: 'A prop', recents: 'Recents', nom: 'Nom' };
 
@@ -84,16 +68,6 @@ export async function render() {
       },
     }, text)));
 
-  const xips = h('div', { class: 'xips xips-desplacables' },
-    FILTRES.map((c) => h('button', {
-      class: 'xip', 'aria-pressed': String(estat.filtres.has(c)),
-      onclick: (e) => {
-        estat.filtres.has(c) ? estat.filtres.delete(c) : estat.filtres.add(c);
-        e.currentTarget.setAttribute('aria-pressed', String(estat.filtres.has(c)));
-        pintar();
-      },
-    }, c)));
-
   const cerca = h('input', {
     type: 'search', class: 'cerca', placeholder: 'Cerca per nom, operador, notes…',
     value: estat.cerca, autocomplete: 'off', 'aria-label': 'Cerca',
@@ -101,7 +75,7 @@ export async function render() {
   });
 
   const vista = h('div', { class: 'vista' },
-    capcalera(cerca, xips, segment),
+    capcalera(cerca, segment),
     ul, info,
     h('a', { href: '#/ajustos', class: 'fab-ajustos', 'aria-label': 'Ajustos' }, '⚙︎'),
     h('a', { href: '#/mapa', class: 'fab-mapa' }, '🗺 Mapa'),
@@ -127,12 +101,8 @@ function capcalera(...extra) {
 
 function filtrar(punts) {
   const q = pla(estat.cerca.trim());
-  const ciutats = Object.keys(CIUTATS).filter((c) => estat.filtres.has(c));
   return punts.filter((p) =>
-    // Ciutats: qualsevol de les marcades. GOLD: a més, ha de ser GOLD.
-    (!ciutats.length || ciutats.includes(ciutatDe(p)))
-    && (!estat.filtres.has('GOLD') || p.gold)
-    && (!q || pla(`${p.nom} ${p.operador} ${p.adreca} ${p.observacions}`).includes(q)));
+    !q || pla(`${p.nom} ${p.operador} ${p.adreca} ${p.observacions}`).includes(q));
 }
 
 function ordenar(files) {
