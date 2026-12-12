@@ -3,6 +3,7 @@ import * as llista from './vistes/llista.js';
 import * as fitxa from './vistes/fitxa.js';
 import * as formulari from './vistes/formulari.js';
 import * as ajustos from './vistes/ajustos.js';
+import * as mapa from './vistes/mapa.js';
 import { h, avis, registrarRuta } from './util/dom.js';
 
 const RUTES = [
@@ -11,6 +12,7 @@ const RUTES = [
   [/^\/nou$/, formulari],
   [/^\/editar\/([\w-]+)$/, formulari],
   [/^\/ajustos$/, ajustos],
+  [/^\/mapa$/, mapa],
 ];
 
 const app = document.getElementById('app');

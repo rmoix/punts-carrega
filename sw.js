@@ -1,6 +1,6 @@
 // Service worker: serveix primer la memòria cau perquè l'app s'obri sense xarxa.
 // Per publicar una actualització cal pujar VERSIO.
-const VERSIO = 'v2';
+const VERSIO = 'v3';
 const CACHE = `app-${VERSIO}`;
 
 const FITXERS = [
@@ -13,6 +13,7 @@ const FITXERS = [
   'vistes/fitxa.js',
   'vistes/formulari.js',
   'vistes/ajustos.js',
+  'vistes/mapa.js',
   'util/dom.js',
   'util/fotos.js',
   'util/geo.js',

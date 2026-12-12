@@ -85,6 +85,7 @@ export async function render() {
     capcalera(cerca, xips, segment),
     ul, info,
     h('a', { href: '#/ajustos', class: 'fab-ajustos', 'aria-label': 'Ajustos' }, '⚙︎'),
+    h('a', { href: '#/mapa', class: 'fab-mapa' }, '🗺 Mapa'),
     h('a', { href: '#/nou', class: 'fab', 'aria-label': 'Nou punt' }, '＋'));
 
   pintar();

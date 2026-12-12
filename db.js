@@ -53,7 +53,7 @@ async function magatzem(nom, mode = 'readonly') {
 const perDefecte = () => ({
   precisio: null, adreca: '', operador: '', connectors: [], potenciaKw: null, preu: '',
   acces: 'public', estat: 'desconegut', valoracio: null, observacions: '', fotos: [],
-  darreraVisita: null,
+  darreraVisita: null, visites: [],
 });
 
 // Noms antics de connectors (punts desats o còpies d'abans del canvi)

@@ -20,10 +20,9 @@ Aquest document és el punt de partida del repositori. Explica què s'ha de cons
 - Usuaris, login, permisos.
 - Servidor de dades, API, base de dades al núvol, sincronització.
 - Publicació a l'App Store.
-- Mapa interactiu a la v1 (vegeu la secció 11).
 
 **Principis**
-1. **Lleugeresa:** zero dependències, sense compilació, sense frameworks. L'app sencera hauria de pesar menys de 70 KB sense comprimir (menys de 25 KB amb gzip), sense comptar les icones.
+1. **Lleugeresa:** sense compilació ni frameworks. L'única dependència és Leaflet, i només a la pantalla de mapa (secció 6.6). L'app sencera hauria de pesar menys de 70 KB sense comprimir (menys de 25 KB amb gzip), sense comptar les icones.
 2. **Velocitat:** la llista s'ha de pintar en menys de 300 ms des de la icona, perquè tot es carrega de la memòria cau local.
 3. **Offline per defecte:** qualsevol funció, tret d'obrir Google Maps, ha de funcionar en mode avió.
 4. **Simplicitat:** HTML, CSS i JavaScript (mòduls ES), escrits a mà i fàcils de llegir.
@@ -82,7 +81,8 @@ Per tant, l'hosting **només serveix els fitxers del codi un cop** (i quan hi ha
 │   ├── llista.js           # Pantalla principal: cerca, ordenació, llista
 │   ├── fitxa.js            # Detall d'un punt
 │   ├── formulari.js        # Nou / editar punt
-│   └── ajustos.js          # Exportar, importar, emmagatzematge, versió
+│   ├── ajustos.js          # Exportar, importar, emmagatzematge, versió
+│   └── mapa.js             # Mapa amb tots els punts (Leaflet, només amb connexió)
 ├── util/
 │   ├── dom.js              # Ajudes de DOM (h(), avisos, dates, navegació enrere)
 │   ├── fotos.js            # Reducció d'imatges i miniatures
@@ -125,14 +125,17 @@ Base de dades IndexedDB `punts-carrega`, **versió 1**, amb dos magatzems.
   fotos: ["f1…", "f2…"],    // ids del magatzem `fotos`; la primera és la portada
   creat: "2026-12-12T10:31:00.000Z",
   actualitzat: "2026-12-12T10:31:00.000Z",
-  darreraVisita: "2026-12-12"   // data (AAAA-MM-DD), editable
+  darreraVisita: "2026-12-12",  // data (AAAA-MM-DD) de la darrera visita
+  visites: [                    // historial, de la més antiga a la més recent
+    { data: "2026-12-12T10:31:00.000Z", estat: "funciona", nota: "22 kW, plaça 14" }
+  ]
 }
 ```
 
 **Connectors (llista tancada, xips seleccionables):** `CCS2`, `TYPE 2`, `CHAdeMO`, `Schuko`, `Tesla`, `Altres`.
 En llegir, `Tipus 2` (nom antic) es converteix en `TYPE 2`.
 
-**Camps sense interfície (des de la v2 de l'app):** `adreca`, `acces`, `darreraVisita` i el `text` de les fotos ja no es mostren ni s'editen. Es conserven a les dades i a les còpies (no s'esborra mai un camp), però els punts nous els deixen buits.
+**Camps sense interfície (des de la v2 de l'app):** `adreca`, `acces` i el `text` de les fotos ja no es mostren ni s'editen. Es conserven a les dades i a les còpies (no s'esborra mai un camp), però els punts nous els deixen buits.
 
 **Índexs:** `actualitzat` (per ordenar per data).
 
@@ -172,6 +175,7 @@ Una sola columna, pensada per a l'iPhone Air en vertical. S'usa amb el polze: el
   - «A prop» demana la ubicació un cop i mostra la distància a cada fila («350 m», «12 km»).
 - Cada fila mostra la miniatura de la foto de portada, el nom, els connectors, la potència, la distància i un punt de color segons l'estat.
 - **Botó flotant «＋»** a baix a la dreta, que obre el formulari nou, i botó **⚙︎** a baix a l'esquerra per als ajustos.
+- Botó **«🗺 Mapa»** a baix al centre.
 - Estat buit: un missatge amb els botons «Afegeix el primer punt» i «Importar una còpia».
 
 ### 6.0 Navegació
@@ -187,6 +191,7 @@ A dalt no hi ha cap botó: l'iOS desenfoca la franja de sota la barra d'estat i 
   - **«Copiar coordenades»**.
   - **«Editar»** (a la barra de baix).
 - L'estat només es mostra si no és «desconegut».
+- **Visites:** botó «＋ He carregat avui», que obre l'estat (3 botons) i una nota opcional. En desar s'afegeix a `visites` i l'estat de la visita passa a ser l'estat del punt (i `darreraVisita` = avui). Llista de visites, de la més recent a la més antiga, amb data, hora, estat i nota; cada una es pot esborrar amb confirmació.
 - Al peu, la data de creació.
 
 ### 6.3 Formulari (`#/nou`, `#/editar/:id`)
@@ -211,6 +216,13 @@ Regles:
 - Estat de `navigator.storage.persisted()`.
 - Versió de l'app i botó «Buscar actualització».
 
+
+### 6.6 Mapa (`#/mapa`)
+- Leaflet 1.9.4 des de cdnjs, amb `integrity` (SRI) i `crossorigin`, i tessel·les d'OpenStreetMap amb l'atribució visible. **Només es carrega en obrir aquesta pantalla** i no és a la memòria cau del service worker. Sense connexió, la pantalla diu que el mapa necessita xarxa; la resta de l'app continua funcionant offline.
+- Per què Leaflet: dibuixar un mapa de tessel·les amb zoom i desplaçament tàctil a mà seria molt més codi que l'app sencera. Són uns 42 KB amb gzip, que només es baixen quan s'obre el mapa.
+- Cada punt és un cercle del color del seu estat. En tocar-lo s'obre un globus amb el nom, els connectors, la potència, l'estat i «Veure fitxa».
+- La posició actual es mostra com un punt blau. Botó «◎ On sóc» a la barra de baix.
+- En tema fosc, les tessel·les s'inverteixen amb un filtre CSS.
 ---
 
 ## 7. Detalls tècnics clau
@@ -337,8 +349,6 @@ Cada fase acaba amb l'app funcionant i publicada.
 
 ## 11. Possibles millores futures (no per a la v1)
 
-- **Mapa:** Leaflet amb tessel·les d'OpenStreetMap, carregat **només a la pantalla de mapa i només amb connexió**. Afegeix uns 40 KB i depèn de la xarxa, per això no és a la v1.
-- **Historial de visites:** una llista de `{ data, estat, nota }` per punt.
 - **Còpia automàtica** a iCloud Drive: l'iOS no ho permet des d'una PWA. Caldria una drecera d'Apple que obrís l'app.
 - **Import des d'Open Charge Map** (API pública) per precarregar punts d'una zona.
 

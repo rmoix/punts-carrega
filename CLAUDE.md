@@ -4,7 +4,7 @@ PWA personal per apuntar punts de càrrega des de l'iPhone. Tot es guarda al dis
 L'especificació completa és a `ESPECIFICACIO.md`.
 
 - Interfície i comentaris en **català**.
-- Sense dependències ni compilació. Si cal una llibreria, primer s'ha d'argumentar i afegir a `ESPECIFICACIO.md`.
+- Sense compilació. L'única dependència és Leaflet, carregat des de cdnjs només a `vistes/mapa.js`. Si cal una altra llibreria, primer s'ha d'argumentar i afegir a `ESPECIFICACIO.md`.
 - JS modern (ES2022), mòduls ES, `const` i `let`, funcions petites. Res de classes si una funció ja serveix.
 - Tot l'accés a IndexedDB passa per `db.js`.
 - Cada vista (`vistes/*.js`) exporta `async function render(params)`, que retorna un element, i opcionalment `destroy()` per alliberar URL d'objecte i observadors.
