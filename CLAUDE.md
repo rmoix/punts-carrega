@@ -5,7 +5,7 @@ L'especificació completa és a `ESPECIFICACIO.md`.
 
 - Interfície i comentaris en **català**.
 - Sense compilació. Dues dependències, carregades des de CDN amb SRI i només on calen: Leaflet (`vistes/mapa.js`) i Tesseract.js (`util/carregues.js`). Si cal una altra llibreria, primer s'ha d'argumentar i afegir a `ESPECIFICACIO.md`.
-- L'extracció de dades de l'OCR (`extreureDades`) és una funció pura: quan s'afini, cal provar-la amb el text real de les captures (camp `textOcr` de cada càrrega).
+- L'extracció de dades de l'OCR (`extreureDades`) és una funció pura: quan s'afini, cal provar-la amb el text real de les captures (`captures[].text` de cada càrrega).
 - JS modern (ES2022), mòduls ES, `const` i `let`, funcions petites. Res de classes si una funció ja serveix.
 - Tot l'accés a IndexedDB passa per `db.js`.
 - Cada vista (`vistes/*.js`) exporta `async function render(params)`, que retorna un element, i opcionalment `destroy()` per alliberar URL d'objecte i observadors.

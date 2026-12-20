@@ -3,3 +3,5 @@ punts-carrega-*.json
 *.json
 !manifest.webmanifest
 .DS_Store
+# Captures reals per afinar l'OCR
+captures-ocr/

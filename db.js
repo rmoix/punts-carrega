@@ -55,7 +55,7 @@ async function magatzem(nom, mode = 'readonly') {
 
 // Valors per defecte dels camps: els punts antics els reben en llegir-se.
 const perDefecte = () => ({
-  precisio: null, adreca: '', operador: '', connectors: [], potenciaKw: null, preu: '',
+  precisio: null, adreca: '', operador: '', connectors: [], potenciaKw: null, preuLenta: '', preuRapida: '',
   acces: 'public', estat: 'desconegut', valoracio: null, gold: null, observacions: '', fotos: [],
   darreraVisita: null, visites: [],
 });
@@ -69,6 +69,11 @@ export function normalitzar(p) {
   if (!ESTATS[n.estat]) n.estat = n.estat === 'parcial' ? 'funciona' : 'desconegut'; // «Parcial» ja no existeix (v6)
   // Carregadors [{ quantitat, kw }] (v11). Abans només hi havia una potència: passa a ser 1 carregador.
   if (!Array.isArray(n.carregadors)) n.carregadors = n.potenciaKw ? [{ quantitat: 1, kw: n.potenciaKw }] : [];
+  // Preu per kWh separat en càrrega lenta i ràpida (v14). L'antic va a la ràpida si el punt té carregadors de més de 22 kW.
+  // Només un cop: el formulari sempre desa tots dos camps (encara que siguin buits). El camp antic es conserva.
+  if (n.preu && p.preuLenta === undefined && p.preuRapida === undefined) n[n.carregadors.some((r) => r.kw > 22) ? 'preuRapida' : 'preuLenta'] = n.preu;
+  // Preu principal ('lenta' | 'rapida' | null): el que surt a la llista. Si no s'ha triat, el que estigui omplert (la ràpida primer).
+  if (n.preuPrincipal === undefined) n.preuPrincipal = n.preuRapida ? 'rapida' : n.preuLenta ? 'lenta' : null;
   n.gold = n.gold ?? n.medalla === 'or'; // la v6 tenia medalles: la d'or passa a ser GOLD
   return n;
 }
@@ -125,19 +130,27 @@ export async function comptar() {
   return { punts, fotos, carregues };
 }
 
-// Càrregues: { id, puntId, data, duradaMin, energiaKwh, preu, potenciaKw, textOcr, captura, creat, actualitzat }
+// Càrregues: { id, puntId, data, duradaMin, energiaKwh, preu, potenciaKw, captures: [{ imatge, text }], creat, actualitzat }
 // (les antigues poden tenir també `estat` i `nota`, que ja no es mostren)
+
+// Fins a la v14 hi havia una sola captura (`captura` i `textOcr`): passa a ser la primera de `captures`.
+export function normalitzarCarrega(c) {
+  if (Array.isArray(c.captures)) return c;
+  return { ...c, captures: c.captura ? [{ imatge: c.captura, text: c.textOcr ?? '' }] : [] };
+}
+
 export async function carreguesDePunt(puntId) {
   const llista = await peticio((await magatzem('carregues')).index('puntId').getAll(puntId));
-  return llista.sort((a, b) => b.data.localeCompare(a.data));
+  return llista.map(normalitzarCarrega).sort((a, b) => b.data.localeCompare(a.data));
 }
 
 export async function totesCarregues() {
-  return peticio((await magatzem('carregues')).getAll());
+  return (await peticio((await magatzem('carregues')).getAll())).map(normalitzarCarrega);
 }
 
 export async function getCarrega(id) {
-  return peticio((await magatzem('carregues')).get(id));
+  const c = await peticio((await magatzem('carregues')).get(id));
+  return c ? normalitzarCarrega(c) : null;
 }
 
 export async function desarCarrega(c) {

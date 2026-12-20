@@ -245,7 +245,9 @@ export async function render({ id }) {
         creat: meu.original?.creat ?? ara,
         actualitzat: ara,
         operador: c.operador.trim(),
-        preu: preuAmbUnitat(c.preu),
+        preuLenta: preuAmbUnitat(c.preuLenta),
+        preuRapida: preuAmbUnitat(c.preuRapida),
+        preuPrincipal: c.preuPrincipal ?? null,
         observacions: c.observacions.trim(),
       };
       // Només s'escriuen les fotos noves; l'ordre (i la portada) és a `punt.fotos`
@@ -288,6 +290,22 @@ export async function render({ id }) {
   const camp = (etiqueta, ...control) => h('label', { class: 'camp' }, h('span', { class: 'camp-etiqueta' }, etiqueta), control);
   const grup = (etiqueta, ...control) => h('div', { class: 'camp' }, h('span', { class: 'camp-etiqueta' }, etiqueta), control);
 
+  // Preus amb un tick per marcar el principal (el que surt a la llista). Tornar-lo a tocar el desmarca.
+  const ticks = [];
+  const pintarTicks = () => ticks.forEach((t) => {
+    const marcat = c.preuPrincipal === t.dataset.valor;
+    t.setAttribute('aria-pressed', String(marcat));
+    t.textContent = marcat ? '✓ Principal' : 'Principal';
+  });
+  const campPreu = (valor, k, etiqueta) => {
+    const tick = h('button', {
+      class: 'boto boto-petit tick', 'data-valor': valor, 'aria-label': `${etiqueta}: preu principal`,
+      onclick: () => { c.preuPrincipal = c.preuPrincipal === valor ? null : valor; pintarTicks(); desarEsborrany(); },
+    });
+    ticks.push(tick);
+    return grup(etiqueta, h('div', { class: 'preu-fila' }, campText(k, { inputmode: 'decimal', 'aria-label': etiqueta }), tick));
+  };
+
   const form = h('form', { class: 'vista formulari', onsubmit: (e) => e.preventDefault(), novalidate: true },
     titol(id ? 'Editar punt' : 'Nou punt'),
     h('div', { class: 'contingut' },
@@ -304,7 +322,8 @@ export async function render({ id }) {
         grup('Valoració', h('div', { class: 'valoracio' }, estrelles, botoGold))),
       h('section', { class: 'targeta' },
         camp('Operador', campText('operador', { list: 'operadors', autocomplete: 'off' }), datalist),
-        camp(`Preu (${UNITAT_PREU})`, campText('preu', { inputmode: 'decimal' })),
+        campPreu('lenta', 'preuLenta', `Preu càrrega lenta (${UNITAT_PREU})`),
+        campPreu('rapida', 'preuRapida', `Preu càrrega ràpida (${UNITAT_PREU})`),
         camp('Notes', h('textarea', { rows: 7, value: c.observacions, oninput: (e) => { c.observacions = e.target.value; desarEsborrany(); } }))),
       id ? h('button', { class: 'boto boto-perill boto-ample', onclick: esborrar }, 'Esborrar punt') : null),
     h('div', { class: 'peu-fix' }, h('button', { class: 'boto', onclick: cancel }, 'Cancel·lar'), botoDesar));
@@ -313,6 +332,7 @@ export async function render({ id }) {
   pintarFotos();
   pintarEstrelles();
   pintarCarregadors();
+  pintarTicks();
   // En un punt nou es demana la ubicació de seguida (si l'esborrany no en tenia).
   if (!id && !coordsValides(numero(c.lat), numero(c.lon))) llegirUbi({ maxEdat: 30000 });
   return form;
@@ -334,9 +354,12 @@ function campsInicials(p) {
     lon: p ? String(p.lon) : '',
     connectors: [...q.connectors],
     carregadors: q.carregadors.map((r) => ({ quantitat: r.quantitat, kw: ambComa(r.kw) })),
-    preu: q.preu.replace(/\s*€\/kWh$/, ''),
+    preuLenta: senseUnitat(q.preuLenta),
+    preuRapida: senseUnitat(q.preuRapida),
   };
 }
+
+const senseUnitat = (preu) => preu.replace(/\s*€\/kWh$/, '');
 
 // Fotos del punt (en ordre) o de l'esborrany, cadascuna amb la URL de la miniatura.
 async function fotosInicials(p, fotosBD, esborrany) {

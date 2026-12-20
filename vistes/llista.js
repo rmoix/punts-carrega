@@ -1,6 +1,6 @@
 // Pantalla principal: cerca, ordenació i llista.
 import { totsPunts, getFoto } from '../db.js';
-import { h, insigniaGold, formatCarregadors, pla } from '../util/dom.js';
+import { h, insigniaGold, formatCarregadors, preuPrincipal, pla } from '../util/dom.js';
 import { activarLliscar } from '../util/lliscar.js';
 import { llegirPosicio, posicioGuardada, permisConcedit, distancia, formatDistancia } from '../util/geo.js';
 
@@ -127,7 +127,8 @@ function fila({ p, d }) {
   const mini = primera
     ? h('img', { alt: '', 'data-foto': primera, src: urls.get(primera) })
     : h('span', { class: 'mini-buida' }, '⚡');
-  const detalls = [...p.connectors, formatCarregadors(p.carregadors, true)].filter(Boolean).join(' · ');
+  // Carregadors («2×60 + 3×7 kW») i preu principal; sense connectors
+  const detalls = [formatCarregadors(p.carregadors, true), preuPrincipal(p)].filter(Boolean).join(' · ');
   return h('li', { class: 'fila-lliscant' },
     h('a', { href: `#/carrega/${p.id}`, class: 'accio-registrar', tabindex: '-1' }, '⚡ Registrar'),
     h('a', { href: `#/punt/${p.id}`, class: 'fila' },

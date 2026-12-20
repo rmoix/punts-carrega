@@ -15,7 +15,6 @@ export async function render({ id }) {
   const fotos = p.fotos.map((fid) => perId.get(fid)).filter(Boolean);
 
   const pos = posicioGuardada();
-  const coords = `${p.lat}, ${p.lon}`;
 
   // Línia de resum: estat (si se sap) · estrelles i GOLD · distància
   const valoracio = p.valoracio || p.gold ? [
@@ -40,8 +39,8 @@ export async function render({ id }) {
         dada('Connectors', p.connectors.length ? h('span', { class: 'xips' }, p.connectors.map((c) => h('span', { class: 'xip xip-estatic' }, c))) : null),
         dada('Potència teòrica', formatCarregadors(p.carregadors)),
         dada('Operador', p.operador),
-        dada('Preu', p.preu),
-        dada('Coordenades', `${coords}${p.precisio != null ? ` · ±${p.precisio} m` : ''}`),
+        dada('Preu càrrega lenta', ambPrincipal(p, 'lenta', p.preuLenta)),
+        dada('Preu càrrega ràpida', ambPrincipal(p, 'rapida', p.preuRapida)),
         dada('Notes', p.observacions ? h('span', { class: 'text-llarg' }, p.observacions) : null)),
 
       h('p', { class: 'fitxa-peu' }, `Creat el ${dataLlegible(p.creat)}`)),
@@ -53,6 +52,10 @@ export function destroy() {
   urls = [];
   document.querySelector('.visor')?.remove();
 }
+
+// «0,49 €/kWh · principal», només si hi ha tots dos preus
+const ambPrincipal = (p, tipus, preu) =>
+  (preu && p.preuLenta && p.preuRapida && p.preuPrincipal === tipus ? `${preu} · principal` : preu);
 
 const urlDe = (blob) => {
   const u = URL.createObjectURL(blob);
@@ -83,7 +86,7 @@ function visor(src) {
 }
 
 // Càrregues registrades (de la més recent a la més antiga) amb els totals del punt.
-// Tocar-ne una l'obre per editar-la; tocar la miniatura obre la captura.
+// Tocar-ne una l'obre per editar-la; tocar la miniatura obre la primera captura.
 function seccioCarregues(puntId, carregues) {
   const n = carregues.length;
   const suma = (k) => carregues.reduce((t, c) => t + (c[k] ?? 0), 0);
@@ -101,7 +104,7 @@ function seccioCarregues(puntId, carregues) {
     const veure = (e) => { e.preventDefault(); visor(e.target.src); };
     return h('li', {},
       h('a', { href: `#/carrega/${puntId}/${c.id}`, class: 'carrega' },
-        c.captura ? h('img', { class: 'carrega-mini', src: urlDe(c.captura), alt: 'Captura', loading: 'lazy', onclick: veure }) : null,
+        c.captures.length ? h('img', { class: 'carrega-mini', src: urlDe(c.captures[0].imatge), alt: 'Captura', loading: 'lazy', onclick: veure }) : null,
         h('span', { class: 'carrega-cos' },
           h('span', { class: 'carrega-data' }, dataHora(c.data)),
           h('span', { class: 'carrega-xifres' }, xifres)),

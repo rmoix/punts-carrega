@@ -1,11 +1,11 @@
 // Registrar (#/carrega/:punt) o editar (#/carrega/:punt/:carrega) una càrrega:
-// captura de l'app + OCR + dades.
+// captures de les apps (operador, cotxe…) + OCR + dades. Cada captura omple els camps que encara són buits.
 import { getPunt, desarPunt, getCarrega, desarCarrega, esborrarCarrega, carreguesDePunt } from '../db.js';
 import { h, avis, titol, peu, noTrobat, numero, ambComa, enrere, avui } from '../util/dom.js';
 import { reduirCaptura } from '../util/fotos.js';
 import { llegirText, extreureDades, llegirDurada, derivades, formatEuros, formatKw } from '../util/carregues.js';
 
-let urlCaptura = null;
+let urls = [];
 
 // ISO → valor per a <input type="datetime-local"> (hora local)
 const aLocal = (iso) => {
@@ -18,7 +18,7 @@ export async function render({ id, id2 }) {
   const [p, original] = await Promise.all([getPunt(id), id2 ? getCarrega(id2) : null]);
   if (!p || (id2 && !original)) return noTrobat(id2 ? 'Editar càrrega' : 'Registrar càrrega');
 
-  const registre = { captura: original?.captura ?? null, textOcr: original?.textOcr ?? '' };
+  const captures = [...(original?.captures ?? [])]; // [{ imatge, text }]
 
   // Camps (text, per poder escriure amb coma)
   const camp = (etiqueta, valor, atributs) => {
@@ -52,63 +52,81 @@ export async function render({ id, id2 }) {
     ].filter(Boolean).join(' · ');
   }
 
-  // Captura + OCR
-  const imatge = h('img', { class: 'captura', alt: 'Captura de la càrrega', hidden: true });
+  // Captures + OCR
+  const graella = h('div', { class: 'fotos-graella' });
   const estatOcr = h('p', { class: 'suau', hidden: true });
   const textOcr = h('pre', { class: 'text-ocr' });
   const detallsOcr = h('details', { class: 'detalls-ocr', hidden: true }, h('summary', {}, 'Text reconegut'), textOcr);
-  const inFitxer = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: triarCaptura });
+  const inFitxer = h('input', { type: 'file', accept: 'image/*', multiple: true, hidden: true, onchange: afegirCaptures });
   const botoCaptura = h('button', { class: 'boto boto-primari', onclick: () => inFitxer.click() }, '📷 Afegir foto o captura');
 
-  function mostrarCaptura() {
-    if (urlCaptura) URL.revokeObjectURL(urlCaptura);
-    urlCaptura = registre.captura ? URL.createObjectURL(registre.captura) : null;
-    imatge.src = urlCaptura ?? '';
-    imatge.hidden = !urlCaptura;
-    botoCaptura.textContent = urlCaptura ? 'Canviar la captura' : '📷 Afegir foto o captura';
-    textOcr.textContent = registre.textOcr;
-    detallsOcr.hidden = !registre.textOcr;
+  function pintarCaptures() {
+    urls.forEach((u) => URL.revokeObjectURL(u));
+    urls = captures.map((x) => URL.createObjectURL(x.imatge));
+    graella.replaceChildren(...captures.map((x, i) => h('div', { class: 'foto-item' },
+      h('img', { class: 'captura-mini', src: urls[i], alt: `Captura ${i + 1}` }),
+      h('div', { class: 'foto-botons' },
+        h('button', { class: 'perill', 'aria-label': 'Treure la captura', onclick: () => treure(i) }, '✕ Treure')))));
+    botoCaptura.textContent = captures.length ? '📷 Afegir una altra captura' : '📷 Afegir foto o captura';
+    const textos = captures.map((x) => x.text).filter(Boolean);
+    textOcr.textContent = textos.join('\n\n────────\n\n');
+    detallsOcr.hidden = !textos.length;
   }
 
-  async function triarCaptura(e) {
-    const fitxer = e.target.files[0];
+  // Treure una captura no buida els camps: les dades ja hi són i es poden corregir a mà
+  function treure(i) {
+    captures.splice(i, 1);
+    pintarCaptures();
+  }
+
+  async function afegirCaptures(e) {
+    const fitxers = [...e.target.files];
     e.target.value = '';
-    if (!fitxer) return;
+    if (!fitxers.length) return;
     botoCaptura.disabled = true;
     estatOcr.hidden = false;
-    estatOcr.textContent = 'Preparant la imatge…';
-    try {
-      registre.captura = await reduirCaptura(fitxer);
-      registre.textOcr = '';
-      mostrarCaptura();
-      estatOcr.textContent = 'Llegint el text…';
-      registre.textOcr = await llegirText(registre.captura, (x) => { estatOcr.textContent = `Llegint el text… ${Math.round(x * 100)} %`; });
-      mostrarCaptura();
-      omplir(extreureDades(registre.textOcr));
-    } catch (err) {
-      estatOcr.textContent = `${err.message} Pots entrar les dades a mà.`;
-    } finally {
-      botoCaptura.disabled = false;
+    let omplerts = 0;
+    // D'una en una: menys memòria a l'iPhone, i cada captura veu els camps que ha omplert l'anterior
+    for (const [i, fitxer] of fitxers.entries()) {
+      const de = fitxers.length > 1 ? ` (${i + 1}/${fitxers.length})` : '';
+      try {
+        estatOcr.textContent = `Preparant la imatge${de}…`;
+        const captura = { imatge: await reduirCaptura(fitxer), text: '' };
+        captures.push(captura);
+        pintarCaptures();
+        estatOcr.textContent = `Llegint el text${de}…`;
+        captura.text = await llegirText(captura.imatge, (x) => { estatOcr.textContent = `Llegint el text${de}… ${Math.round(x * 100)} %`; });
+        pintarCaptures();
+        omplerts += omplir(extreureDades(captura.text));
+      } catch (err) {
+        estatOcr.textContent = `${err.message} Pots entrar les dades a mà.`;
+        botoCaptura.disabled = false;
+        return;
+      }
     }
+    const buits = [energia, preu, durada, potencia].filter((c) => !c.input.value.trim()).length;
+    estatOcr.textContent = (omplerts
+      ? `S'han omplert ${omplerts} ${omplerts === 1 ? 'camp' : 'camps'} (en verd). Revisa'ls abans de desar.`
+      : 'No s\'ha trobat cap dada nova.')
+      + (buits ? ` Si en falta alguna, afegeix una altra captura o entra-la a mà.` : '');
+    botoCaptura.disabled = false;
   }
 
-  // Omple els camps amb el que ha trobat l'OCR i diu què cal revisar
+  // Omple els camps buits amb el que ha trobat l'OCR (no trepitja res del que ja hi ha). Retorna quants n'ha omplert.
   function omplir(d) {
-    const trobats = [];
+    let n = 0;
     const posar = (c, valor, t) => {
-      if (valor == null) return;
+      if (valor == null || c.input.value.trim()) return;
       c.input.value = t;
       c.input.classList.add('auto');
-      trobats.push(c);
+      n += 1;
     };
     posar(energia, d.energiaKwh, text(d.energiaKwh));
     posar(preu, d.preu, text(d.preu));
     posar(durada, d.duradaMin, formatDuradaCamp(d.duradaMin));
     posar(potencia, d.potenciaKw, text(d.potenciaKw));
-    estatOcr.textContent = trobats.length
-      ? `S'han omplert ${trobats.length} de 4 camps (en verd). Revisa'ls abans de desar.`
-      : 'No s\'ha trobat cap dada. Entra-les a mà.';
     pintarCalcul();
+    return n;
   }
 
   // Desar
@@ -125,9 +143,12 @@ export async function render({ id, id2 }) {
       const carrega = {
         ...original, id: original?.id ?? crypto.randomUUID(), puntId: id, ...v,
         data: data.value ? new Date(data.value).toISOString() : ara,
-        textOcr: registre.textOcr, captura: registre.captura,
+        captures,
         creat: original?.creat ?? ara, actualitzat: ara,
       };
+      // La captura única d'abans de la v15 ja és a `captures`: no cal guardar-la dues vegades
+      delete carrega.captura;
+      delete carrega.textOcr;
       await desarCarrega(carrega);
       await actualitzarDarreraVisita(p, carrega);
       enrere(`#/punt/${id}`);
@@ -149,7 +170,7 @@ export async function render({ id, id2 }) {
     }
   }
 
-  mostrarCaptura();
+  pintarCaptures();
   pintarCalcul();
 
   return h('div', { class: 'vista' },
@@ -157,9 +178,9 @@ export async function render({ id, id2 }) {
     h('p', { class: 'subtitol' }, p.nom),
     h('div', { class: 'contingut' },
       h('section', { class: 'targeta' },
-        h('h2', {}, 'Captura'),
-        original ? null : h('p', { class: 'suau' }, 'Fes una foto o tria una captura de pantalla de l\'app de l\'operador amb el resum de la càrrega.'),
-        botoCaptura, inFitxer, imatge, estatOcr, detallsOcr),
+        h('h2', {}, 'Captures'),
+        original ? null : h('p', { class: 'suau' }, 'Fes una foto o tria captures de pantalla amb el resum de la càrrega (app de l\'operador, del cotxe…). Pots afegir-ne diverses: cada una omple els camps que falten.'),
+        graella, botoCaptura, inFitxer, estatOcr, detallsOcr),
       h('section', { class: 'targeta' },
         h('label', { class: 'camp' }, h('span', { class: 'camp-etiqueta' }, 'Data i hora'), data),
         energia.el, preu.el, durada.el, potencia.el, calcul),
@@ -168,8 +189,8 @@ export async function render({ id, id2 }) {
 }
 
 export function destroy() {
-  if (urlCaptura) URL.revokeObjectURL(urlCaptura);
-  urlCaptura = null;
+  urls.forEach((u) => URL.revokeObjectURL(u));
+  urls = [];
 }
 
 // La data de la càrrega més recent passa a ser la darrera visita del punt

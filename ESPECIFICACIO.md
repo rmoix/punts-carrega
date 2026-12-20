@@ -123,7 +123,9 @@ Base de dades IndexedDB `punts-carrega`, **versió 2**, amb tres magatzems (`car
     { quantitat: 2, kw: 60 }, { quantitat: 3, kw: 7 }
   ],                        // els punts antics amb només `potenciaKw` el reben com a 1 carregador
   potenciaKw: 60,           // la potència més alta dels carregadors (o null); es manté per compatibilitat
-  preu: "0,28 €/kWh",       // es teclegen només els números; si és un número, s'hi afegeix « €/kWh»
+  preuLenta: "0,28 €/kWh",  // càrrega lenta (AC). Es teclegen només els números; si és un número, s'hi afegeix « €/kWh»
+  preuPrincipal: "rapida",  // 'lenta' | 'rapida' | null: el preu marcat amb el tick, que surt a la llista. Si falta, el que estigui omplert (la ràpida primer)
+  preuRapida: "0,49 €/kWh", // càrrega ràpida (DC). Els punts d'abans de la v14 tenien un sol `preu`: passa a la ràpida si hi ha carregadors de més de 22 kW, si no a la lenta
   acces: "public",          // "public" | "clients" | "privat"
   estat: "funciona",        // "funciona" | "no-funciona" | "desconegut" (els «parcial» antics es llegeixen com a «funciona»)
   valoracio: 4,             // 1–5 o null
@@ -174,12 +176,16 @@ Les fotos van en un magatzem separat perquè carregar la llista sigui ràpid: no
   preu: 11.49,             // € totals, número o null
   duradaMin: 41.2,         // minuts, número o null
   potenciaKw: 34.2,        // potència mitjana, número o null
-  textOcr: "…",            // text reconegut tal qual, per poder afinar l'extracció
-  captura: Blob,           // image/jpeg, costat llarg ≤ 2000 px, qualitat 0.8 (o null)
+  captures: [             // una o més captures (app de l'operador, del cotxe…), pot ser buida
+    { imatge: Blob,        // image/jpeg, costat llarg ≤ 2000 px, qualitat 0.8
+      text: "…" }          // text reconegut tal qual, per poder afinar l'extracció
+  ],
   creat: "…",
   actualitzat: "…"
 }
 ```
+
+Fins a la v14 cada càrrega tenia una sola captura (`captura` i `textOcr`). En llegir-la passa a ser la primera de `captures`, i en desar-la els camps antics es treuen per no guardar la imatge dues vegades.
 
 La data de la càrrega **més recent** (per `data`) passa a ser la `darreraVisita` del punt. Les càrregues antigues poden tenir `estat` i `nota`: es conserven però ja no es mostren (des de la v6 l'estat només es marca al punt i les notes només hi són al punt).
 
@@ -201,7 +207,7 @@ Una sola columna, pensada per a l'iPhone Air en vertical. S'usa amb el polze: el
 - Sense filtres de moment (els de TERRASSA, SABADELL i GOLD es van treure a la v12; són a l'historial de git, commit 05e7990).
 - **Ordenació:** «A prop» (per defecte si hi ha ubicació), «Recents» o «Nom».
   - «A prop» demana la ubicació un cop i mostra la distància a cada fila («350 m», «12 km»).
-- Cada fila mostra la miniatura de la foto de portada, el nom, els connectors, els carregadors en format compacte («2×60 + 3×7 kW»), la distància, un punt de color segons l'estat i, a la dreta, la insígnia daurada «GOLD» si ho és.
+- Cada fila mostra la miniatura de la foto de portada, el nom, els carregadors en format compacte («2×60 + 3×7 kW») i el preu principal («0,49 €/kWh»; si és buit, l'altre), la distància, un punt de color segons l'estat i, a la dreta, la insígnia daurada «GOLD» si ho és.
 - **Botó flotant «＋»** a baix a la dreta, que obre el formulari nou, i botó **⚙︎** a baix a l'esquerra per als ajustos.
 - Botó **«🗺 Mapa»** a baix al centre.
 - **Lliscar una fila de dreta a esquerra** mostra el botó verd «⚡ Registrar» (com a Mail de l'iOS). Un lliscament llarg (més del 55 % de l'amplada) obre directament el registre de càrrega. Tocar una fila oberta la tanca. Sota la llista, una línia ho explica.
@@ -213,8 +219,8 @@ A dalt no hi ha cap botó: l'iOS desenfoca la franja de sota la barra d'estat i 
 ### 6.2 Fitxa (`#/punt/:id`)
 - Carrusel de fotos amb `scroll-snap`, començant per la portada. En tocar una foto s'obre a pantalla completa.
 - Nom i línia de resum: estat (si no és «desconegut»), estrelles amb la insígnia «GOLD» al costat (si ho és) i distància.
-- **Càrregues:** totals del punt (nombre, kWh, €), botó «＋ Registrar» i historial (de la més recent a la més antiga). Cada fila mostra la miniatura de la captura, la data i hora, kWh, €, temps, potència mitjana (o «≈» calculada) i €/kWh. Tocar la fila obre l'edició de la càrrega; tocar la miniatura obre la captura a pantalla completa.
-- Les dades en blocs (connectors, potència teòrica en format «2 × 60 kW · 3 × 7 kW», operador, preu, coordenades, notes). Els camps buits no es mostren.
+- **Càrregues:** totals del punt (nombre, kWh, €), botó «＋ Registrar» i historial (de la més recent a la més antiga). Cada fila mostra la miniatura de la primera captura, la data i hora, kWh, €, temps, potència mitjana (o «≈» calculada) i €/kWh. Tocar la fila obre l'edició de la càrrega; tocar la miniatura l'obre a pantalla completa.
+- Les dades en blocs (connectors, potència teòrica en format «2 × 60 kW · 3 × 7 kW», operador, preu de càrrega lenta, preu de càrrega ràpida, amb «· principal» al marcat si n'hi ha tots dos, notes). Les coordenades no es mostren. Els camps buits no es mostren.
 - A baix, «‹ Punts» i «Editar». No hi ha enllaços a aplicacions de mapes.
 - Al peu, la data de creació.
 
@@ -228,7 +234,7 @@ Cap camp té text d'exemple (`placeholder`), ni aquí ni al registre de càrregu
 4. **Connectors** (xips) i **potència teòrica**: una fila per a cada tipus de carregador, «[−] 3 [+] × [7] kW [✕]». Els xips de potències habituals (7, 11, 22, 50, 60, 100, 150 i 300 kW) n'afegeixen un d'aquella potència, o en sumen un si ja n'hi ha; «＋ Altra» afegeix una fila buida per escriure-la.
    - **A l'edició, a continuació: bloc «Actualitzar localització»** amb les coordenades desades i el botó «📍 Actualitzar amb la posició actual». Primer demana confirmació per sobreescriure-les, després llegeix el GPS (l'iOS demana permís si cal) i les substitueix. Es desa en tocar «Desar». A l'edició no hi ha el bloc d'ubicació amb camps manuals.
 5. **Estat** (3 botons segmentats: Funciona, No funciona, Desconegut) i **valoració**: 5 estrelles (tornar a tocar la marcada la treu) i, al costat, el botó «GOLD» per marcar un punt espectacular.
-6. Operador, preu (`inputmode="decimal"`, en €/kWh) i notes (`<textarea>` gran; és l'únic camp de notes de l'app).
+6. Operador, preu de càrrega lenta i preu de càrrega ràpida (`inputmode="decimal"`, en €/kWh), cadascun amb un botó «Principal» (tick) per marcar el que surt a la llista (només un; tornar-lo a tocar el desmarca), i notes (`<textarea>` gran; és l'únic camp de notes de l'app).
 7. Botons **«Cancel·lar»** i **«Desar»** fixos a baix. A l'edició hi ha també «Esborrar punt», amb confirmació.
 
 Regles:
@@ -253,12 +259,12 @@ Regles:
 
 ### 6.7 Registrar o editar una càrrega (`#/carrega/:punt`, `#/carrega/:punt/:carrega`)
 S'hi arriba lliscant una fila de la llista o des de la fitxa («＋ Registrar»); per editar, tocant una càrrega de la fitxa.
-1. **Captura:** botó «📷 Afegir foto o captura» (càmera o galeria). La imatge es redueix (≤ 2000 px) i es passa per OCR.
+1. **Captures:** botó «📷 Afegir foto o captura» (càmera o galeria, se'n poden triar diverses). Una càrrega pot tenir diverses captures, perquè sovint les dades estan repartides: el temps a l'app del cotxe, l'energia i l'import a la de l'operador. Cada imatge es redueix (≤ 2000 px) i es passa per OCR, d'una en una. Es mostren en una graella amb «✕ Treure».
 2. **OCR:** Tesseract.js 5.1.1 des de jsDelivr, amb SRI, i dades de català i castellà (~2,7 MB). Es carrega només en triar una captura. El reconeixement es fa al dispositiu (WebAssembly): la imatge no surt mai de l'iPhone. Cal connexió la primera vegada; després la llibreria guarda les dades d'idioma.
-3. **Extracció** (`extreureDades` a `util/carregues.js`): per línies, busca números amb unitat (kWh, kW, €, h:mm:ss, «1 h 5 min», «45 min») i els puntua segons les etiquetes properes (energia/consum, mitjana/media, total/import, durada/temps…). Exclou preus unitaris (€/kWh) i penalitza «màxima». El format h:mm només es fa servir amb etiqueta, per no confondre'l amb l'hora de la barra d'estat. **És una heurística preparada per afinar amb captures reals:** el text reconegut es mostra («Text reconegut») i es desa a cada càrrega.
-4. **Camps:** data i hora, energia (kWh), preu total (€), temps (h:mm o minuts), potència mitjana (kW). No hi ha ni estat ni nota: es marquen al punt. Els que ha omplert l'OCR surten en verd fins que s'editen. A sota es mostra el preu per kWh i la potència mitjana calculada.
+3. **Extracció** (`extreureDades` a `util/carregues.js`): per línies, busca números amb unitat (kWh, kW, €, h:mm:ss, «1 h 5 min», «45 min») i els puntua segons les etiquetes properes (energia/consum, mitjana/media, total/import, durada/temps…). Accepta l'import amb el € davant o darrere («€ 8,70», «8,70 €», «8,70 EUR») i errors habituals de l'OCR en les unitats («kVVh», «KWh»). Exclou preus unitaris (€/kWh, €/min, €/session), consums per distància (kWh/100 km), IVA i subtotals, i temps de conducció. La potència només s'omple amb l'etiqueta de mitjana: les xifres soltes en kW solen ser l'instant del gràfic o els eixos. Prefereix «Tiempo de carga real» a «Tiempo de carga» i, si no hi ha cap temps escrit, el calcula amb les hores d'inici i de final. El format h:mm només es fa servir amb etiqueta, per no confondre'l amb l'hora de la barra d'estat. **És una heurística preparada per afinar amb captures reals:** el text reconegut es mostra («Text reconegut», el de totes les captures) i es desa amb cada captura.
+4. **Camps:** data i hora, energia (kWh), preu total (€), temps (h:mm o minuts), potència mitjana (kW). No hi ha ni estat ni nota: es marquen al punt. Cada captura només omple els camps que encara són buits: no trepitja el que ha posat una captura anterior ni el que s'ha escrit a mà. Els que ha omplert l'OCR surten en verd fins que s'editen. A sota es mostra el preu per kWh i la potència mitjana calculada.
 5. Cal almenys energia, preu o temps. «Desar» i «Cancel·lar» tornen a la pantalla d'on es venia.
-6. A l'edició es pot canviar la captura (es torna a llegir amb OCR) i hi ha «Esborrar càrrega», amb confirmació.
+6. A l'edició es poden afegir i treure captures (treure-ne una no buida els camps) i hi ha «Esborrar càrrega», amb confirmació.
 7. Sense connexió o si l'OCR falla, les dades s'entren a mà.
 ---
 
@@ -331,12 +337,12 @@ const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   "format": 1,
   "exportat": "2026-12-12T10:31:00.000Z",
   "punts": [ { …punt… } ],
-  "carregues": [ { …càrrega…, "captura": "data:image/jpeg;base64,…" } ],
+  "carregues": [ { …càrrega…, "captures": [ { "text": "…", "imatge": "data:image/jpeg;base64,…" } ] } ],
   "fotos": [ { "id": "f1…", "puntId": "b3f1…", "text": "", "ample": 1024, "alt": 768,
                "creat": "…", "gran": "data:image/jpeg;base64,…" } ]
 }
 ```
-- `carregues` és opcional (les còpies d'abans no en tenen). En importar es fusionen per `id`.
+- `carregues` és opcional (les còpies d'abans no en tenen). En importar es fusionen per `id`. Les còpies d'abans de la v15 tenen una sola `captura` per càrrega: també es llegeixen.
 - Només s'exporta la foto `gran`. En importar, la `mini` es torna a generar.
 - Nom del fitxer: `punts-carrega-AAAA-MM-DD.json`.
 - La importació ha de validar `app` i `format`, i rebutjar el fitxer amb un missatge clar si no coincideixen.

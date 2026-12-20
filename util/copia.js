@@ -1,5 +1,5 @@
 // Exportar i importar còpies de seguretat en JSON (format a la secció 8 de l'especificació).
-import { totsPunts, totesFotos, totesCarregues, importar } from '../db.js';
+import { totsPunts, totesFotos, totesCarregues, importar, normalitzarCarrega } from '../db.js';
 import { aDataURL, deDataURL, ferMini } from './fotos.js';
 import { avui } from './dom.js';
 
@@ -24,8 +24,10 @@ export async function prepararCopia() {
       gran: await aDataURL(f.gran),
     });
   }
-  for (const c of carregues) {
-    dades.carregues.push({ ...c, captura: c.captura ? await aDataURL(c.captura) : null });
+  for (const { captura, textOcr, ...c } of carregues) {
+    const captures = [];
+    for (const x of c.captures) captures.push({ text: x.text ?? '', imatge: await aDataURL(x.imatge) });
+    dades.carregues.push({ ...c, captures });
   }
   const nom = `${APP}-${avui()}.json`;
   return new File([JSON.stringify(dades)], nom, { type: 'application/json' });
@@ -92,8 +94,12 @@ export async function aplicarCopia(dades, { substituir = false, progres } = {}) 
     });
   }
   // `carregues` és opcional (còpies d'abans de la v4). Cada càrrega només es crea un cop: es fusiona per id.
+  // Les còpies d'abans de la v15 tenen una sola `captura` (data URL) en lloc de `captures`.
   const carregues = (dades.carregues ?? []).filter((c) => c?.id && c.puntId)
-    .map((c) => ({ ...c, captura: c.captura ? deDataURL(c.captura) : null }));
+    .map((c) => normalitzarCarrega(c))
+    .map(({ captura, textOcr, ...c }) => ({
+      ...c, captures: c.captures.filter((x) => x?.imatge).map((x) => ({ text: x.text ?? '', imatge: deDataURL(x.imatge) })),
+    }));
   await importar({ punts, fotos, carregues, esborrar, substituir });
   return { punts: punts.length, fotos: fotos.length, carregues: carregues.length, ignorats: dades.punts.length - punts.length };
 }

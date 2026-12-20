@@ -100,6 +100,12 @@ export function preuAmbUnitat(text) {
   return /^\d+([.,]\d+)?$/.test(t) ? `${ambComa(t)} ${UNITAT_PREU}` : t;
 }
 
+// Preu principal d'un punt (el marcat amb el tick); si és buit, l'altre.
+export function preuPrincipal(p) {
+  const [a, b] = p.preuPrincipal === 'lenta' ? [p.preuLenta, p.preuRapida] : [p.preuRapida, p.preuLenta];
+  return a || b || '';
+}
+
 // Insígnia GOLD: punt espectacular (es marca a mà)
 export const insigniaGold = () => h('span', { class: 'gold', title: 'Punt espectacular' }, 'GOLD');
 
